@@ -1,7 +1,7 @@
 {
   "profile": {
     "name": "Bahaa Aldeen Mohamed",
-    "title": "Senior .NET Engineer — Legacy Modernization & Solution Architecture",
+    "title": "Senior .NET Engineer — Legacy Modernization & Backend Systems",
     "location": "Alexandria, Egypt",
     "timezone": "EET (UTC+2)",
     "workingOverlap": "Full overlap with EU hours; mornings overlap with US Eastern",
@@ -9,15 +9,15 @@
       "Arabic — native",
       "English — professional working proficiency"
     ],
-    "availability": "Open to opportunities — 1 month's notice",
-    "relocation": "Remote, hybrid or on-site — open to relocation to the Gulf or EU",
+    "availability": "Available immediately",
+    "relocation": "Remote, hybrid or on-site — open to relocation",
     "phone": "+20 105 555 3796",
-    "email": "BahaaMohamed37@gmail.com",
+    "email": "Bahaa.dev.net@gmail.com",
     "linkedIn": "https://linkedin.com/in/bahaamohamed-dev",
     "gitHub": "https://github.com/Bahaa37",
     "website": "https://bahaa37.github.io"
   },
-  "summary": "Senior .NET engineer on the architecture track. I designed and wrote the payment middleware behind Texas Chicken in 9 countries — seven gateways, one stateless API — with the team lead reviewing and merging. I led the removal of a distributed transaction coordinator that had frozen a .NET estate, and built the AI-guided workflow that cut its upgrade cycle from 5-7 working days to 3, recognised with a company award. I write the architecture down before I build it.",
+  "summary": "Senior .NET engineer working on backend systems and legacy modernization. I designed and wrote the payment middleware behind Texas Chicken in 9 countries — seven gateways, one stateless API — with the team lead reviewing and merging. I led the removal of a distributed transaction coordinator that had frozen a .NET estate, and built the AI-guided workflow that cut its upgrade cycle from 5-7 working days to 3, recognised with a company award. I write the architecture down before I build it.",
   "skillGroups": [
     {
       "category": "Architecture & Patterns",
@@ -126,7 +126,7 @@
       "location": "Alexandria, Egypt",
       "period": {
         "start": "2025-11",
-        "end": null
+        "end": "2026-11"
       },
       "highlights": [
         {
@@ -702,5 +702,5 @@
       ]
     }
   ],
-  "summaryExtended": "Senior .NET engineer specializing in legacy modernization — taking on the systems considered too risky to change. Designed and wrote, with the team lead reviewing and merging: the stateless payment middleware behind Texas Chicken in 9 countries, seven gateways behind one API, an adapter per gateway, on Clean Architecture with CQRS. Led the re-architecture that removed the distributed transaction coordinator (DTC) dependency from a platform's Temporal.io orchestrator, unblocking a service estate frozen on .NET Core 2.2 and .NET Framework 4.5; a single upgrade cycle fell from 5-7 working days to a maximum of 3, recognised with a company award. Authored the transformation template, its governing rules, and an AI-guided workflow that let other teams repeat the migration; 5 platform modules modernized so far. Designs as well as builds: solution architecture documents, SRS and low-level design, Mermaid workflow models, and architecture decision records — including the four-layer tenant isolation of a multi-tenant SaaS now in development. AI that ships: an autonomous Copilot Studio agent in production use, an AI-guided modernization workflow other teams now run, and company-wide AI training (subject-matter-expert recognition). Targeting senior .NET engineering roles with architectural scope; currently completing diplomas in microservices architecture and Azure."
+  "summaryExtended": "Senior .NET engineer specializing in legacy modernization — taking on the systems considered too risky to change. Designed and wrote, with the team lead reviewing and merging: the stateless payment middleware behind Texas Chicken in 9 countries, seven gateways behind one API, an adapter per gateway, on Clean Architecture with CQRS. Led the re-architecture that removed the distributed transaction coordinator (DTC) dependency from a platform's Temporal.io orchestrator, unblocking a service estate frozen on .NET Core 2.2 and .NET Framework 4.5; a single upgrade cycle fell from 5-7 working days to a maximum of 3, recognised with a company award. Authored the transformation template, its governing rules, and an AI-guided workflow that let other teams repeat the migration; 5 platform modules modernized so far. Designs as well as builds: solution architecture documents, SRS and low-level design, Mermaid workflow models, and architecture decision records — including the four-layer tenant isolation of a multi-tenant SaaS now in development. AI that ships: an autonomous Copilot Studio agent in production use, an AI-guided modernization workflow other teams now run, and company-wide AI training (subject-matter-expert recognition). Targeting senior .NET engineering roles; currently completing diplomas in microservices architecture and Azure."
 }

@@ -258,7 +258,7 @@
 
         // The back-to-top is layout chrome — present on every showcase route like the
         // dock it parks above — so it is wired here rather than on individual pages.
-        // motion.js is the accepted bare-path import (CLAUDE.md) and initBackToTop is
+        // motion.js is an accepted bare-path import and initBackToTop is
         // idempotent, so sharing the module with Home.razor's start() is safe.
         motion = await JS.InvokeAsync<IJSObjectReference>("import", "./js/motion.js");
         await motion.InvokeVoidAsync("initBackToTop");

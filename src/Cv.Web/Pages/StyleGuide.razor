@@ -516,7 +516,7 @@ else
     /// never claim a commit the deployed kit does not carry.
     /// </summary>
     /// <remarks>
-    /// A bare-path fetch, like the module imports CLAUDE.md lists as accepted
+    /// A bare-path fetch, like the JS module imports accepted as cache-busting
     /// exceptions — and forced to revalidate, because a stale hash is the one wrong
     /// answer here. Any failure returns null and the intro sentence simply omits
     /// the clause: a missing version is honest, a broken page is not.
@@ -559,8 +559,8 @@ else
         await motion.InvokeVoidAsync("start");
 
         // Then this page's own module: live token values, theme re-reads, Replay,
-        // the event log. js/styleguide.js is the accepted bare-path import
-        // (CLAUDE.md), fetched by literal path exactly like motion.js above.
+        // the event log. js/styleguide.js is an accepted bare-path import,
+        // fetched by literal path exactly like motion.js above.
         styleguide = await JS.InvokeAsync<IJSObjectReference>("import", "./js/styleguide.js");
         await styleguide.InvokeVoidAsync("init");
     }

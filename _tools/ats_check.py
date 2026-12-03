@@ -30,7 +30,7 @@ REQUIRED_FACTS = [
     "Andalusia Business Solutions",
     "PS Digital",
     "MEEM Development",
-    "BahaaMohamed37@gmail.com",
+    "Bahaa.dev.net@gmail.com",
     "+20 105 555 3796",
     "github.com/Bahaa37",
     "linkedin.com/in/bahaamohamed-dev",

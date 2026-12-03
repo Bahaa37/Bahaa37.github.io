@@ -101,8 +101,8 @@ public class RealCvDocumentTests
         var document = LoadDocument();
         var months = CareerSummary.TotalExperienceInMonths(document.Experience, AsOf);
 
-        // March 2023 through September 2026.
-        Assert.Equal(42, months);
+        // March 2023 through November 2026, the month the latest role ended.
+        Assert.Equal(44, months);
         Assert.Equal("3.5+ years", CareerSummary.ExperiencePhrase(document.Experience, AsOf));
     }
 

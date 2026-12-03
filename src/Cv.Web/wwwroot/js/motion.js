@@ -213,7 +213,7 @@ function startScrollSpy() {
     after roughly one viewport of scroll and returns the reader to the top.
 
     The scroll logic lives here rather than in a new module because this file is the
-    accepted bare-path import (CLAUDE.md) — a newly fetched JS file would inherit the
+    accepted bare-path import — a newly fetched JS file would inherit the
     manual cache-busting problem the warning describes. The button is runtime chrome
     with no static-shell copy on purpose: the footer's "Back to top" hash link is the
     no-script path to the same place, so a visitor the runtime never reaches loses an

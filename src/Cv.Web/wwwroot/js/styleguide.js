@@ -8,7 +8,7 @@
     animations, and the log of every hl:* event the kit's engine fires.
 
     Fetched by bare path from StyleGuide.razor — the same accepted exception as
-    js/motion.js (see CLAUDE.md): a file that changes rarely, traded against the
+    js/motion.js: a file that changes rarely, traded against the
     manual cache-busting a ?v= stamp would require.
 
     init() is idempotent: Blazor renders once, but the theme toggle re-renders the

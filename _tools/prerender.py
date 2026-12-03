@@ -2,7 +2,7 @@
 
 The app is client-rendered WebAssembly, so `view-source` on the published site shows an
 empty shell. Google can execute JavaScript, but WASM is heavier and not guaranteed, and
-the crawlers behind ChatGPT, Perplexity and Claude largely do not execute it at all —
+the crawlers behind AI answer engines largely do not execute it at all —
 which is precisely the audience a CV needs to reach in 2026.
 
 Worse, the previous approach copied `index.html` verbatim to each route, so `/cv` and
@@ -1163,7 +1163,7 @@ def build_routes(
     routes = [
         Route(
             path="",
-            title=f"{name} — .NET Architecture & Modernization",
+            title=f"{name} — Senior .NET Engineer · Legacy Modernization",
             description=cv["summary"],
             # The hero and marquee are full-bleed; they ride ahead of the measured
             # document so the static first viewport matches the booted one.

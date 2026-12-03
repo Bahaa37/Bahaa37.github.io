@@ -65,7 +65,6 @@ src/Cv.Application/   Derived values, validation, serialization.
 src/Cv.Web/           Blazor WebAssembly host, components, cv.json.
 tests/Cv.Tests/       Unit tests, including tests over the real cv.json.
 _tools/               ATS check, PDF generation, local publish server.
-design/               Design canvas artboards.
 ```
 
 ## Running it
@@ -99,5 +98,5 @@ runs it again on `main` and deploys. Nothing publishes if a gate fails.
 
 ## Contact
 
-[BahaaMohamed37@gmail.com](mailto:BahaaMohamed37@gmail.com) ·
+[Bahaa.dev.net@gmail.com](mailto:Bahaa.dev.net@gmail.com) ·
 [LinkedIn](https://linkedin.com/in/bahaamohamed-dev)
