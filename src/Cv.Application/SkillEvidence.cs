@@ -103,13 +103,18 @@ public static class SkillEvidence
     /// skills list says "ASP.NET MVC"; the record says "autonomous AI agent" while the
     /// vocabulary says "Autonomous agent development". Aliases bridge the two so the
     /// flagship skills can never render as uncited — and no alias may widen a match
-    /// the record does not support.
+    /// the record does not support. Each one is an exact synonym of its skill, so the
+    /// record's own wording cites the skill it names. "Entity Framework" was an alias
+    /// of "Entity Framework Core" and was removed for widening exactly that way: the
+    /// record says Entity Framework about the role where Dapper replaced it.
+    ///
+    /// prerender.py's _SKILL_ALIASES mirrors this table entry for entry — CHANGE BOTH.
     /// </summary>
     private static readonly Dictionary<string, string[]> Aliases =
         new(StringComparer.OrdinalIgnoreCase)
         {
             ["ASP.NET MVC"] = ["MVC"],
-            ["Entity Framework Core"] = ["Entity Framework"],
+            ["Entity Framework Core"] = ["EF Core"],
             ["AI-guided development workflows"] = ["AI skills"],
             ["Autonomous agent development"] = ["autonomous"],
             ["Project templating & rule authoring"] = ["project template"],
@@ -121,6 +126,8 @@ public static class SkillEvidence
             ["Payment gateway integration"] = ["payment"],
             ["AI training & curriculum design"] = ["AI training"],
             ["API documentation"] = ["API endpoints"],
+            [".NET 9 / .NET 10"] = [".NET 10", ".NET 9"],
+            ["Microsoft SQL Server"] = ["SQL Server"],
         };
 
     private static bool Mentions(Highlight highlight, string skill) =>
@@ -132,7 +139,9 @@ public static class SkillEvidence
 
     /// <summary>
     /// Substring matching with a guard against accidental hits inside longer words —
-    /// otherwise "Git" matches "digital" and "React" matches "reactive".
+    /// otherwise "Git" matches "digital" and "React" matches "reactive". A hit that names
+    /// a rejected alternative is not a use: it is skipped, and the next one is looked for.
+    /// prerender.py's _contains_word is this method, line for line — CHANGE BOTH.
     /// </summary>
     private static bool ContainsWord(string text, string term)
     {
@@ -144,7 +153,7 @@ public static class SkillEvidence
             var afterIndex = index + term.Length;
             var afterOk = afterIndex >= text.Length || !char.IsLetterOrDigit(text[afterIndex]);
 
-            if (beforeOk && afterOk)
+            if (beforeOk && afterOk && !IsRejectedAlternative(text, index))
             {
                 return true;
             }
@@ -153,5 +162,84 @@ public static class SkillEvidence
         }
 
         return false;
+    }
+
+    // "a modular monolith over microservices" chose the monolith; the record does not
+    // support citing microservices for that role. Each marker is searched for as whole
+    // words, so "handover" and "moreover" are not "over".
+    private static readonly string[] RejectionMarkers = ["rather than", "instead of", "over"];
+
+    // What ends a clause. A marker in an earlier clause says nothing about this match.
+    private const string ClauseBreaks = ",;.:";
+
+    // A preposition binds the skill to its own phrase, a number or digit makes it a
+    // quantity, so the marker in front is about something else: "over three years on
+    // microservices" is a use.
+    private static readonly HashSet<string> Prepositions =
+        ["of", "on", "in", "for", "with", "at", "by", "to", "from"];
+
+    private static readonly HashSet<string> NumberWords =
+    [
+        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+        "eleven", "twelve", "dozen", "hundred", "thousand", "million", "billion",
+    ];
+
+    private static bool IsRejectedAlternative(string text, int index)
+    {
+        var clauseStart = index;
+        while (clauseStart > 0 && !ClauseBreaks.Contains(text[clauseStart - 1]))
+        {
+            clauseStart--;
+        }
+
+        var clause = text[clauseStart..index];
+
+        var markerEnd = -1;
+        foreach (var marker in RejectionMarkers)
+        {
+            var at = LastWholePhrase(clause, marker);
+            if (at >= 0)
+            {
+                markerEnd = Math.Max(markerEnd, at + marker.Length);
+            }
+        }
+
+        if (markerEnd < 0)
+        {
+            return false;
+        }
+
+        var between = clause[markerEnd..].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return between.Length <= 3 && !between.Any(KeepsTheMatch);
+    }
+
+    /// <summary>Where <paramref name="phrase"/> last stands as whole words; -1 when it never does.</summary>
+    private static int LastWholePhrase(string text, string phrase)
+    {
+        var at = text.IndexOf(phrase, StringComparison.OrdinalIgnoreCase);
+        var last = -1;
+
+        while (at >= 0)
+        {
+            var end = at + phrase.Length;
+            var beforeOk = at == 0 || !char.IsLetterOrDigit(text[at - 1]);
+            var afterOk = end == text.Length || !char.IsLetterOrDigit(text[end]);
+
+            if (beforeOk && afterOk)
+            {
+                last = at;
+            }
+
+            at = text.IndexOf(phrase, at + 1, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return last;
+    }
+
+    private static bool KeepsTheMatch(string word)
+    {
+        var bare = new string(word.Where(char.IsLetter).ToArray()).ToLowerInvariant();
+
+        return word.Any(char.IsDigit) || NumberWords.Contains(bare) || Prepositions.Contains(bare);
     }
 }

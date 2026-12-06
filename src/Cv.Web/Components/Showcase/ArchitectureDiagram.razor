@@ -23,11 +23,20 @@
     reading of the diagram — a screen-reader engineer gets the same information a
     sighted one draws from the picture, whether or not it was ever rendered.
 *@
-<pre class="visually-hidden">@Source</pre>
+<pre class="visually-hidden">@ReadingCopy</pre>
 
 @if (showDiagram)
 {
     <div class="scroll-x diagram__canvas" @ref="diagramElement"></div>
+
+    @*
+        Only the renderer knows whether the diagram is wider than its box (it pans
+        inside the box instead of shrinking, so its labels stay readable), so it
+        marks the box and app.css shows this line only under a marked one. The
+        class name is free of "diagram" on purpose: site_audit.py reads every
+        element named after a diagram as a diagram container.
+    *@
+    <p class="scroll-cue">Scroll sideways to see the rest of the diagram</p>
 
     @if (failed)
     {
@@ -50,6 +59,15 @@
 
     [Parameter, EditorRequired]
     public required string? Source { get; set; }
+
+    /// <summary>
+    /// The source as a screen reader should meet it. Mermaid breaks a node label with
+    /// a literal br tag; read aloud, "less-than b r slash" is noise where a line break
+    /// belongs, so every tag becomes one. Nothing else changes, and the renderer still
+    /// gets the source untouched. prerender.py's saved copy of this source needs the
+    /// same replacement: site_audit.py compares the two.
+    /// </summary>
+    private string? ReadingCopy => Source?.Replace("<br/>", "\n", StringComparison.Ordinal);
 
     private ElementReference diagramElement;
     private IJSObjectReference? module;

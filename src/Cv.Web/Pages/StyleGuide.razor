@@ -96,7 +96,7 @@ else
                 <div class="sg-typerow"><code>--hl-type-h2</code><span class="hl-h2">Selected work, in depth</span></div>
                 <div class="sg-typerow"><code>--hl-type-h3</code><span class="hl-h3">@(TabGroups.Count > 0 ? TabGroups[0].Category : "")</span></div>
                 <div class="sg-typerow"><code>--hl-type-h4</code><span class="hl-h4">@FirstStudy?.DisplayTitle</span></div>
-                <div class="sg-typerow"><code>--hl-type-lead</code><span class="hl-lead">Anyone can list a technology. Where a skill shows up in the achievement record, the employers are named beside it.</span></div>
+                <div class="sg-typerow"><code>--hl-type-lead</code><span class="hl-lead">Anyone can list a technology. Where a skill shows up in my work history, the employers are named beside it.</span></div>
                 <div class="sg-typerow"><code>--hl-type-body</code><span class="hl-body">@(FirstStudy is null ? "" : FirstSentence(FirstStudy.Summary))</span></div>
                 <div class="sg-typerow"><code>--hl-type-label</code><span class="hl-label">@(roles.Count > 0 ? roles[0].Period.ToShortDisplayString() : "")</span></div>
                 <div class="sg-typerow"><code>--hl-type-term</code><span class="sg-term">open @(FirstStudy?.Slug)</span></div>
@@ -214,11 +214,16 @@ else
 
             <h3 class="hl-h3 sg-sub">Chips, badge, live dot</h3>
             <div class="sg-row" data-hl-reveal>
-                @* The run chip carries its study's slug as the label (the console's
-                   own grammar — see Hero); the title rides in the attributes. *@
-                <a class="hl-chip" href="@StudyUrl(FirstStudy)" data-hl-run="@FirstStudy?.Slug"
-                   title="@FirstStudy?.DisplayTitle" aria-label="Run: @FirstStudy?.DisplayTitle"><span class="hl-chip__label">@FirstStudy?.Slug</span></a>
-                <span class="hl-chip is-active" aria-pressed="true"><span class="hl-chip__label">@FirstStudy?.DisplayTitle</span></span>
+                @* The run chip carries its study's short title as the label, as Hero's
+                   chips do; its slug stays in data-hl-run, the console's own grammar,
+                   and the title rides in the attributes. It is a
+                   button for the reason Hero gives: the kit writes aria-pressed on a
+                   chip, which a link may not carry. The two spans beside it are the
+                   pressed and disabled looks as static specimens, so neither carries
+                   aria-pressed either: on a span with no role it is not allowed. *@
+                <button class="hl-chip" type="button" data-hl-run="@FirstStudy?.Slug"
+                        title="@FirstStudy?.DisplayTitle" aria-label="Preview: @FirstStudy?.DisplayTitle"><span class="hl-chip__label">@FirstStudy?.DisplayTitle</span></button>
+                <span class="hl-chip is-active"><span class="hl-chip__label">@FirstStudy?.DisplayTitle</span></span>
                 <span class="hl-chip" aria-disabled="true"><span class="hl-chip__label">@SecondStudy?.DisplayTitle</span></span>
                 <span class="hl-badge">@(kitVersion is { } commit ? $"kit · {commit}" : "kit")</span>
                 <span class="hl-badge"><span class="hl-dot" aria-hidden="true"></span> live</span>
@@ -261,7 +266,7 @@ else
                         <p class="hl-body">@FirstStudy.Problem</p>
                     </div>
                     <div class="hl-compare__to">
-                        <h4 class="hl-h4">The outcome</h4>
+                        <h4 class="hl-h4">Outcome</h4>
                         <p class="hl-body">@(FirstStudy.Outcomes.FirstOrDefault() ?? "")</p>
                     </div>
                 </div>
@@ -283,8 +288,14 @@ else
             @* The kit's tabs contract exactly (see SkillMatrix): list and controls
                render hidden, panels stacked, so the whole thing reads without JS —
                hairline.js unhides and wires it, on the static copy too. Evidence
-               rows come through the same SkillEvidence the real matrix uses. *@
-            <div class="hl-tabs" data-hl-tabs data-hl-autoplay="7000">
+               rows come through the same SkillEvidence the real matrix uses.
+
+               Autoplay is one day (86,400,000 ms), the same as SkillMatrix's: the
+               kit always starts its cycle unless its attribute says otherwise, and a
+               strip that changes by itself moved the page under the reader. With
+               nothing to pause, the kit's ring button is left out and only the
+               count stays. *@
+            <div class="hl-tabs" data-hl-tabs data-hl-autoplay="86400000">
                 <div class="hl-tabs__list" hidden>
                     @foreach (var group in TabGroups)
                     {
@@ -331,16 +342,6 @@ else
                 }
 
                 <div class="hl-tabs__controls" hidden>
-                    <div class="hl-ring">
-                        <svg viewBox="0 0 40 40" aria-hidden="true">
-                            <circle class="hl-ring__track" cx="20" cy="20" r="17"></circle>
-                            <circle class="hl-ring__bar" cx="20" cy="20" r="17" pathLength="100"></circle>
-                        </svg>
-                        <button class="hl-ring__btn" type="button" aria-label="Pause autoplay">
-                            <svg class="hl-ring__icon hl-ring__icon--pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" rx="1" fill="currentColor"/></svg>
-                            <svg class="hl-ring__icon hl-ring__icon--play" viewBox="0 0 12 12" aria-hidden="true" hidden><path d="M3.5 1.5v9l7-4.5z" fill="currentColor"/></svg>
-                        </button>
-                    </div>
                     <span class="hl-tabs__count">1 / @TabGroups.Count</span>
                 </div>
             </div>
@@ -355,18 +356,20 @@ else
                      style="--hl-enter-delay:350ms" data-hl-console data-hl-interval="6000">
                     <div class="hl-window__bar">
                         <div class="hl-window__dots"><i></i><i></i><i></i></div>
-                        <span class="hl-window__title">bahaa · case-studies.run</span>
+                        <span class="hl-window__title">bahaa · case studies</span>
                     </div>
                     <div class="hl-window__log" aria-live="off">@RunLines(ConsoleStudies[0])</div>
                     <div class="hl-window__status">
                         <span class="hl-dot" aria-hidden="true"></span>
-                        <span>Tap a study to run it</span>
+                        <span>Choose a study to preview it</span>
                     </div>
                     <div class="hl-window__chips">
                         @foreach (var study in ConsoleStudies)
                         {
-                            <a class="hl-chip" href="@StudyUrl(study)" data-hl-run="@study.Slug"
-                               title="@study.DisplayTitle" aria-label="Run: @study.DisplayTitle"><span class="hl-chip__label">@study.Slug</span></a>
+                            @* Buttons, like the Hero's: the kit writes aria-pressed on
+                               every chip it runs, which a link may not carry. *@
+                            <button class="hl-chip" type="button" data-hl-run="@study.Slug"
+                                    title="@study.DisplayTitle" aria-label="Preview: @study.DisplayTitle"><span class="hl-chip__label">@study.DisplayTitle</span></button>
                         }
                     </div>
                     @foreach (var study in ConsoleStudies)

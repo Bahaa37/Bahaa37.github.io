@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@implements IDisposable
 @inject CvDataService CvData
 
 @*
@@ -8,7 +9,9 @@
     ATS text extractor.
 
     The header is the kit's fixed 72px .hl-header bar; the name wordmark, nav, theme
-    switch and the CV pill ride inside .hl-container. prerender.py's
+    switch and the CV pill ride inside .hl-container. The markup order (name, nav,
+    switch) is the reading and Tab order on wide screens, so app.css reorders nothing
+    there; on a phone the nav takes a row of its own. prerender.py's
     static_shell_header duplicates this markup byte for byte (minus the Blazor
     @onclick, which becomes data-static-theme-toggle) — when the nav or the toggle
     changes, change both sides.
@@ -19,11 +22,49 @@
     that switches the whole palette can never diverge pre- and post-boot.
 *@
 
-<a class="skip-link" href="#main">Skip to content</a>
+@*
+    The skip link and the footer's "Back to top" below land on the page's main
+    element. A bare href="#main" resolves against <base href="/" /> and so opens the
+    home page from every other route, so the href is built from the current path.
+    The click is then taken over: the runtime answers a same-page fragment with a
+    bare scrollIntoView, which leaves focus on the link, so the next Tab went back
+    into the header. Focusing main puts the next Tab on the first control of the
+    content and leaves the address unchanged.
+*@
+<a class="skip-link" href="@MainHref" @onclick="FocusMainAsync" @onclick:preventDefault>Skip to content</a>
 
 <header class="site-header hl-header">
     <div class="hl-container header-capsule">
         <a class="site-header__name" href="/">@(profile?.Name ?? "Portfolio")<span class="site-header__title">@ShortTitle</span></a>
+
+        @*
+            Root-relative, not bare fragments: a bare "#work" from /work/… scrolls
+            nowhere. Testimonials render only when there is something real to show —
+            a nav link to an empty page is a wasted click for the one visitor a
+            portfolio cannot afford to waste.
+
+            The section anchors above gain .is-current at runtime from motion.js's
+            scroll-spy — an additive emphasis class only, so the static shell needs
+            no marker and prerender.py stays untouched. The CV item is the one
+            primary pill in the bar, the recruiter's destination, like the
+            reference's LOG IN.
+
+            The label names the landmark: the page carries several navigation
+            elements (Footer, Contact, the crumbs), and an unnamed one beside them
+            tells a screen-reader user nothing about which list this is.
+        *@
+        <nav class="site-nav" aria-label="Main">
+            <a href="/#work">Work</a>
+            <a href="/#skills">Skills</a>
+            <a href="/#timeline">Experience</a>
+            <a href="/#credentials">Credentials</a>
+            @if (hasTestimonials)
+            {
+                <a href="/testimonials">Testimonials</a>
+            }
+            <a class="hl-btn hl-btn--primary hl-btn--sm site-nav__cta" href="/cv">CV</a>
+        </nav>
+
         @*
             The theme control is a tap-first switch: a tap toggles (the button's own
             click, keyboard included), and — after boot — dragging the knob past the
@@ -57,34 +98,13 @@
                 </span>
             </span>
         </button>
-
-        @*
-            Root-relative, not bare fragments: a bare "#work" from /work/… scrolls
-            nowhere. Testimonials render only when there is something real to show —
-            a nav link to an empty page is a wasted click for the one visitor a
-            portfolio cannot afford to waste.
-
-            The section anchors above gain .is-current at runtime from motion.js's
-            scroll-spy — an additive emphasis class only, so the static shell needs
-            no marker and prerender.py stays untouched. The CV item is the one
-            primary pill in the bar, the recruiter's destination, like the
-            reference's LOG IN.
-        *@
-        <nav class="site-nav">
-            <a href="/#work">Work</a>
-            <a href="/#skills">Skills</a>
-            <a href="/#timeline">Timeline</a>
-            <a href="/#credentials">Credentials</a>
-            @if (hasTestimonials)
-            {
-                <a href="/testimonials">Testimonials</a>
-            }
-            <a class="hl-btn hl-btn--primary hl-btn--sm site-nav__cta" href="/cv">CV</a>
-        </nav>
     </div>
 </header>
 
-<main id="main">
+@* tabindex="-1" makes main a focus target without adding a Tab stop: FocusOnNavigate
+   (App.razor) sends focus here on every in-app navigation, and the skip link lands
+   on it. *@
+<main id="main" tabindex="-1">
     @Body
 </main>
 
@@ -99,12 +119,12 @@
                     <span class="site-footer__loc">@profile.Location</span>
                 </p>
                 @*
-                    The links a reader finishes with. "Back to top" is a plain hash
-                    link to #main — the skip link's existing target — because a BARE
-                    "#" is the one fragment Blazor's navigation intercepts without
-                    scrolling (it reads as navigate-to-self); a named fragment
-                    scrolls normally. /styleguide lands with a later task; until
-                    then the link 404s by design.
+                    The links a reader finishes with. "Back to top" shares the skip
+                    link's target and handler (see the top of this file). It names
+                    #main and not a BARE "#", the one fragment Blazor's navigation
+                    takes without scrolling (it reads as navigate-to-self), which is
+                    also what makes the link work without script. /styleguide lands
+                    with a later task; until then the link 404s by design.
                 *@
                 <nav class="hl-cell site-footer__links" aria-label="Footer">
                     <a class="site-footer__email" href="mailto:@profile.Email">@profile.Email</a>
@@ -118,7 +138,7 @@
                     }
                     <a href="/cv">CV</a>
                     <a href="/styleguide">Style guide</a>
-                    <a href="#main">Back to top</a>
+                    <a href="@MainHref" @onclick="FocusMainAsync" @onclick:preventDefault>Back to top</a>
                 </nav>
             </div>
         }
@@ -206,10 +226,17 @@
     [Inject]
     private IJSRuntime JS { get; set; } = default!;
 
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
     private Profile? profile;
     private bool isDark;
     private bool hasTestimonials;
     private IJSObjectReference? motion;
+
+    // The fragment of the latest navigation, waiting for the render it belongs to
+    // (see OnAfterRenderAsync). Null once consumed, or when the address carries none.
+    private string? pendingFragment;
 
     /// <summary>
     /// The wordmark's quiet companion on wide screens: the discipline half of the
@@ -233,8 +260,19 @@
         }
     }
 
+    /// <summary>
+    /// The in-page address of the main element, absolute from the site root. Under
+    /// <base href="/" /> a bare "#main" resolves to the home page, so from any other
+    /// route the skip link and "Back to top" opened the home page instead.
+    /// </summary>
+    private string MainHref => $"{new Uri(Navigation.Uri).AbsolutePath}#main";
+
     protected override async Task OnInitializedAsync()
     {
+        // Subscribed before the first await, so a navigation that lands while the
+        // data is still loading is not missed.
+        Navigation.LocationChanged += OnLocationChanged;
+
         profile = (await CvData.GetAsync()).Profile;
 
         // The nav link exists only while a quote does; the empty page stays reachable
@@ -242,8 +280,34 @@
         hasTestimonials = (await CvData.GetTestimonialsAsync()).Count > 0;
     }
 
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        // Only recorded here. On a navigation that changes the page the runtime
+        // scrolls the new page to its top inside the render batch, so a scroll made
+        // now would be undone; OnAfterRenderAsync lands on the fragment after it.
+        var hashIndex = args.Location.IndexOf('#');
+
+        pendingFragment = hashIndex < 0 ? null : args.Location[(hashIndex + 1)..];
+
+        if (pendingFragment is not null)
+        {
+            // The router renders the new page inside its own LocationChanged handler,
+            // so this layout's OnAfterRenderAsync has already run, with that render,
+            // by the time this handler stores the fragment. One more render of the
+            // layout gives the branch there its turn, after the scroll to the top.
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (pendingFragment is not null)
+        {
+            var fragment = pendingFragment;
+            pendingFragment = null;
+            await (await MotionAsync()).InvokeVoidAsync("scrollToFragment", fragment);
+        }
+
         if (!firstRender)
         {
             return;
@@ -260,8 +324,36 @@
         // dock it parks above — so it is wired here rather than on individual pages.
         // motion.js is an accepted bare-path import and initBackToTop is
         // idempotent, so sharing the module with Home.razor's start() is safe.
-        motion = await JS.InvokeAsync<IJSObjectReference>("import", "./js/motion.js");
-        await motion.InvokeVoidAsync("initBackToTop");
+        await (await MotionAsync()).InvokeVoidAsync("initBackToTop");
+    }
+
+    /// <summary>
+    /// The skip link's and "Back to top"'s click (both prevent the default): focus
+    /// moves to main, so the next Tab starts in the content, and the page scrolls
+    /// to it without the address changing.
+    /// </summary>
+    private async Task FocusMainAsync() =>
+        await (await MotionAsync()).InvokeVoidAsync("focusMain");
+
+    /// <summary>
+    /// motion.js, imported once per layout instance. The first render, the skip link
+    /// and a navigation's fragment scroll all share it: a navigation can arrive
+    /// before the first render has imported the module, and that scroll must wait
+    /// for the same import rather than run on a module that is not there yet.
+    /// </summary>
+    private async Task<IJSObjectReference> MotionAsync()
+    {
+        if (motion is null)
+        {
+            motion = await JS.InvokeAsync<IJSObjectReference>("import", "./js/motion.js");
+        }
+
+        return motion;
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
     }
 
     private async Task ToggleThemeAsync()

@@ -99,6 +99,16 @@ jobs:
           python -m pip install --quiet --upgrade pip
           python _tools/prerender.py publish/wwwroot --base-url "$SITE_BASE_URL"
 
+      # The acceptance test for the published output: links, images, diagrams, boot and
+      # the saved HTML of every route. It exits 3 on problems, which fails the job
+      # before the upload: a dead link, a broken image or a page whose saved HTML lost
+      # its text does not deploy. --no-offsite keeps the link check to this folder's own
+      # files: the off-site links, LinkedIn among them, are listed as not requested
+      # instead of being asked for, because a third party's 404 must not stop a deploy.
+      # Off-site links are checked by hand: python _tools/site_gate.py audit --offsite.
+      - name: Audit the published site
+        run: python _tools/site_audit.py publish/wwwroot --no-offsite
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

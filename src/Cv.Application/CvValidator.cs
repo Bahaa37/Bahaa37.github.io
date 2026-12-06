@@ -40,6 +40,11 @@ public static class CvValidator
     /// General availability dates for .NET versions, used to catch claims about a
     /// technology that did not exist yet during the role being described.
     /// </summary>
+    /// <remarks>
+    /// A version ships every November. The row for a new one is not optional: until it
+    /// is here, a bullet claiming that version in a role that ended earlier passes
+    /// unnoticed, which is the same gap this table exists to close.
+    /// </remarks>
     private static readonly (int Version, YearMonth ReleasedOn)[] DotNetReleases =
     [
         (5, new YearMonth(2020, 11)),
@@ -48,6 +53,7 @@ public static class CvValidator
         (8, new YearMonth(2023, 11)),
         (9, new YearMonth(2024, 11)),
         (10, new YearMonth(2025, 11)),
+        (11, new YearMonth(2026, 11)),
     ];
 
     /// <summary>

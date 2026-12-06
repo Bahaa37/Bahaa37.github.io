@@ -104,9 +104,10 @@ export function start() {
     // it runs regardless of reduced motion, exactly like the header's is-scrolled.
     startScrollSpy();
 
-    // The dock reveal is additive chrome discipline (mobile-only via CSS): the class
-    // toggles always, the hiding lives behind .js-motion in the stylesheet, and
-    // reduced motion restores the always-on dock.
+    // The dock reveal is additive chrome discipline (which viewports it covers is the
+    // stylesheet's decision, app.css): the class toggles always, the hiding lives
+    // behind .js-motion in the stylesheet, and reduced motion restores the
+    // always-on dock.
     initDockReveal();
 
     // Counters carry their final value in the markup, so under reduced motion the
@@ -228,11 +229,13 @@ let backToTopTick = false;
 
 /*
     The mobile dock sits inside the thumb zone, so at rest on a phone its opaque
-    seal covered the note face's first lines of type. Motion.js owns the one
-    visibility class (the additive-only rule): below the breakpoint the dock
-    stays unprinted until the visitor has moved, then takes its strip. Desktop
-    keeps it always on; without the script, or under reduced motion, the dock
-    is simply always there — an enhancement absent, never content hidden.
+    seal covered the note face's first lines of type. The same happens on a laptop
+    viewport, where the bar takes the hero's lowest lines. Motion.js owns the one
+    visibility class (the additive-only rule): the dock stays unprinted until the
+    visitor has moved, then takes its strip. Which viewports hide it is app.css's
+    decision (narrow ones, and short ones); everywhere else, without the script,
+    and under reduced motion, the dock is simply always there — an enhancement
+    absent, never content hidden.
 */
 let dockTick = false;
 
@@ -300,6 +303,69 @@ export function initBackToTop() {
     // Deep links such as /#work land already scrolled; the control must not wait for
     // the reader's first scroll event to learn that.
     update();
+}
+
+/*
+    Lands on the section a fragment address names, after a navigation that changed
+    the page.
+
+    The runtime does this itself for a fragment of the page it is already on. For a
+    navigation that changes the path it only sets a flag, and the render batch that
+    follows scrolls the new page to its top: a header link from a case study to
+    /#skills opened the home page at its top, with the section thousands of pixels
+    below. That scroll runs inside the batch, ahead of any interop a component can
+    queue from OnAfterRenderAsync, so this waits one frame and then makes its own.
+
+    The page is not at its final height before that either: the kit stacks every tab
+    panel until it initialises them, which moves all that sits below (measured: about
+    2000px on the home page), and that init is queued by Home.razor's own render
+    hook. So the same hand-off observe() makes is made here first: the section is
+    then measured where it comes to rest, whichever of the two ran last.
+
+    A fragment that names nothing on the new page (a stale link, a section that moved)
+    is left alone: the reader keeps the top of the page. The section's own scroll
+    margin (app.css) keeps its heading clear of the fixed header.
+*/
+export function scrollToFragment(hash) {
+    let id = hash;
+
+    try {
+        id = decodeURIComponent(hash);
+    } catch (e) {
+        // A malformed escape is looked up as written, and simply matches nothing.
+    }
+
+    const target = id && document.getElementById(id);
+
+    if (!target) {
+        return;
+    }
+
+    normalizeConsoleTemplates();
+    globalThis.Hairline?.init(document);
+
+    requestAnimationFrame(() => {
+        target.scrollIntoView({ block: 'start' });
+    });
+}
+
+/*
+    The skip link and the footer's "Back to top" (MainLayout.razor) both land on the
+    page's main element, which starts every route. Focus is the point: the runtime
+    answers a same-page fragment with a bare scroll, which leaves focus on the link
+    and sends the next Tab back into the header. Here focus moves to main first, so
+    the next Tab starts on the first control of the content, and the scroll follows
+    it. The caller prevents the default, so the address stays as it was.
+*/
+export function focusMain() {
+    const main = document.getElementById('main');
+
+    if (!main) {
+        return;
+    }
+
+    main.focus({ preventScroll: true });
+    main.scrollIntoView({ block: 'start' });
 }
 
 /**

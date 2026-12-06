@@ -29,11 +29,10 @@
             </h1>
 
             <p class="hl-lead hero__pitch hl-enter" style="--hl-enter-delay:200ms">
-                I designed and wrote the payment middleware behind Texas Chicken in
-                @PaymentMarkets countries, led the re-architecture that unfroze a legacy .NET
-                estate — with an AI-guided workflow that cut its upgrade cycle from 5–7 days
-                to @UpgradeCycleDays — and I am building a multi-tenant SaaS whose every
-                structural decision is written down first.
+                At Andalusia, I moved a hospital system's blood bank module from distributed
+                transactions to Temporal.io. I also built the AI-assisted workflow that shortened
+                each upgrade cycle. Before that, at PS Digital, I designed the payment API behind
+                Texas Chicken's ordering.
             </p>
 
             <div class="hero__actions hl-enter" style="--hl-enter-delay:300ms">
@@ -60,7 +59,7 @@
                     <dd class="hero__fact-value"><span data-count-to="@PaymentMarkets" aria-hidden="true">@PaymentMarkets</span><span class="visually-hidden">@PaymentMarkets</span></dd>
                 </div>
                 <div class="hl-cell hero__fact">
-                    <dt class="hero__fact-label">days per upgrade cycle, down from 5–7, after the AI-guided workflow</dt>
+                    <dt class="hero__fact-label">working days per upgrade cycle at most, down from 5-7</dt>
                     <dd class="hero__fact-value"><span data-count-to="@UpgradeCycleDays" aria-hidden="true">@UpgradeCycleDays</span><span class="visually-hidden">@UpgradeCycleDays</span></dd>
                 </div>
                 <div class="hl-cell hero__fact">
@@ -85,7 +84,7 @@
              data-hl-console data-hl-interval="6000">
             <div class="hl-window__bar">
                 <div class="hl-window__dots"><i></i><i></i><i></i></div>
-                <span class="hl-window__title">bahaa · case-studies.run</span>
+                <span class="hl-window__title">bahaa · case studies</span>
             </div>
             <div class="hl-window__log" aria-live="off">
                 @if (FirstStudy is not null)
@@ -95,18 +94,24 @@
             </div>
             <div class="hl-window__status">
                 <span class="hl-dot" aria-hidden="true"></span>
-                <span>Tap a study to run it</span>
+                <span>Choose a study to preview it</span>
             </div>
             <div class="hl-window__chips">
                 @foreach (var study in OrderedStudies)
                 {
-                    @* The chip's label is the study's slug — the same command the
-                       console's own "open {slug}" line runs, and the reference's
-                       /scope-style chip. The human title rides in title/aria-label;
-                       the label span is the kit's ellipsis surface if a slug ever
-                       outgrows its cell. *@
-                    <a class="hl-chip" href="@StudyUrl(study)" data-hl-run="@study.Slug"
-                       title="@study.DisplayTitle" aria-label="Run: @study.DisplayTitle"><span class="hl-chip__label">@study.Slug</span></a>
+                    @* The chip's label is the study's short title (DisplayTitle).
+                       data-hl-run stays the slug, the same command the console's own
+                       "open {slug}" line runs; the title rides in title/aria-label.
+
+                       A button, not a link: the chip runs a study in the console and
+                       navigates nowhere, and the kit marks the active one with
+                       aria-pressed, which is allowed on a button and not on a link.
+                       The kit's click handler works on any element carrying
+                       data-hl-run. A longer label wraps instead of being cut (app.css,
+                       .hero__console .hl-chip__label). The ways into a study are the
+                       log's own result link and the work index. *@
+                    <button class="hl-chip" type="button" data-hl-run="@study.Slug"
+                            title="@study.DisplayTitle" aria-label="Preview: @study.DisplayTitle"><span class="hl-chip__label">@study.DisplayTitle</span></button>
                 }
             </div>
             @foreach (var study in OrderedStudies)

@@ -7,46 +7,44 @@
     is why it leads with decisions and their reasoning rather than a feature list.
 *@
 
-<PageTitle>Windoor Wizard Builder — technical write-up</PageTitle>
+@* The string prerender.py writes as this route's title, so the tab does not change
+   when the runtime boots. *@
+<PageTitle>Windoor Wizard Builder - Bahaa Aldeen Mohamed</PageTitle>
 
 <article class="study">
     <div class="shell study__shell">
 
+        @* Home, Selected work, then the title in the h1: the same trail the page's
+           JSON-LD breadcrumb lists, and the one CaseStudyPage.razor renders. *@
         <nav class="crumbs" aria-label="Breadcrumb">
-            <a href="/#work">Selected work</a>
+            <a href="/">Home</a>
             <span aria-hidden="true">/</span>
-            <span>Case study</span>
+            <a href="/#work">Selected work</a>
         </nav>
 
         <h1 class="hl-h2 title">Windoor Wizard Builder</h1>
         <p class="standfirst">
-            A vertical SaaS with a fabrication engine that had to be exactly right.
+            A personal project: SaaS for UPVC window and door workshops, with a
+            cutting-optimization engine validated against real workshop orders.
         </p>
 
         <p class="lede">
             Egyptian UPVC window and door workshops run on WhatsApp, Excel, and paper. Quotes
             are priced by hand. Cut lists are worked out per job. The profile offcuts that
-            decide whether a job is profitable are estimated rather than calculated.
+            decide whether a job is profitable are estimated.
         </p>
 
         <p>
-            Generic ERP software does not help, because it does not model the domain. It has no
-            concept of a frame deduction registry, of bar nesting, or of the glass area and
-            steel reinforcement that drive the real cost of a window. A workshop using generic
-            software still does the hard part on paper.
+            The domain is specific: a frame deduction registry, bar nesting, and the glass
+            area and steel reinforcement that drive the real cost of a window. Without
+            software that models them, the hard part is still done on paper.
         </p>
 
-        <h2 class="study__heading"><span class="hl-dim">The decision</span> that shaped everything</h2>
-
-        <p>
-            The single most consequential design decision in this system is how a length is
-            stored. The obvious choice is <code>decimal</code> millimetres. It is wrong, and the
-            reason is not theoretical.
-        </p>
+        <h2 class="study__heading"><span class="hl-dim">How a length</span> is stored</h2>
 
         <p class="pull">
-            The shop cuts half-millimetres. In 195 verified rows from real orders,
-            <strong>44 contained a half-millimetre cut</strong> — 483.5mm, not 483 and not 484.
+            The shop cuts half-millimeters. In 195 verified rows from real orders,
+            <strong>44 contained a half-millimeter cut</strong>: 483.5mm, not 483 and not 484.
             A cut list that rounds produces a window that does not fit, and the error is
             discovered after the profile has been cut.
         </p>
@@ -70,17 +68,15 @@
         </div>
 
         <p>
-            The part worth pausing on is the <em>absence</em> of a <code>FromDecimal</code>
-            factory. Every length in the model either originates as whole millimetres — an
-            opening measurement, a seed delta — or as the exact result of integer arithmetic on
+            Every length in the model either originates as whole millimeters (an
+            opening measurement, a seed delta) or as the exact result of integer arithmetic on
             tenths. There is no legitimate path from a decimal into the model, and providing one
             would create an entry point through which rounding could reach the domain silently.
         </p>
 
         <p>
-            This is a case where the right design was to make the wrong thing
-            <strong>unrepresentable</strong> rather than to document it as discouraged. A comment
-            saying "don't round here" is advice. A missing constructor is a guarantee.
+            The type has no constructor or factory for a decimal, so a rounded length cannot
+            be created.
         </p>
 
         <h2 class="study__heading"><span class="hl-dim">Bar nesting:</span> bin packing, with a saw</h2>
@@ -88,9 +84,8 @@
         <p>
             A window frame is cut from stock bars of fixed length, and profile is the dominant
             material cost. Deciding how to lay pieces onto bars is one-dimensional bin packing,
-            which is NP-hard, so the engine uses First-Fit-Decreasing — a well-understood
-            heuristic with a known worst-case bound. Three details separate the real
-            implementation from the textbook one.
+            which is NP-hard, so the engine uses First-Fit-Decreasing: a well-understood
+            heuristic with a known worst-case bound.
         </p>
 
         <dl class="points">
@@ -103,7 +98,7 @@
                 </dd>
             </div>
             <div>
-                <dt>It fails loudly rather than degrading</dt>
+                <dt>It fails loudly</dt>
                 <dd>
                     A piece longer than a usable bar can never be cut, however the rest are
                     arranged. Returning a best-effort arrangement would hand the shop floor a cut
@@ -116,7 +111,7 @@
                 <dd>
                     The sort is stable, so ties keep their input order and two runs over the same
                     order produce identical cut lists. A cut list is printed, taken to the machine,
-                    and cross-checked against the order — a packing that reshuffled between runs
+                    and cross-checked against the order. A packing that reshuffled between runs
                     would make that check meaningless.
                 </dd>
             </div>
@@ -124,8 +119,7 @@
                 <dt>Nothing is hardcoded</dt>
                 <dd>
                     Bar length, end trim, saw kerf, and the minimum reusable offcut all arrive from
-                    the caller. A different workshop with a different saw is a configuration change,
-                    not a code change — the difference between software for one shop and a product.
+                    the caller. A different workshop with a different saw is a configuration change.
                 </dd>
             </div>
         </dl>
@@ -134,10 +128,10 @@
 
         <p>
             The two halves were built separately and each lacked what the other had. The SaaS
-            shell had authentication, multi-tenancy, quotes, orders, and Arabic RTL PDF output —
-            but its pricing engine was <strong>hollow</strong>; the quote calculation was stubbed.
+            shell had authentication, multi-tenancy, quotes, orders, and Arabic RTL PDF output,
+            but its pricing engine was <strong>hollow</strong>. The quote calculation was stubbed.
             The fabrication engine <em>was</em> that missing calculation, verified against real
-            orders — but it had no tenancy and no persistence beyond JSON files.
+            orders, but it had no tenancy and no persistence beyond JSON files.
         </p>
 
         <figure class="arch">
@@ -157,41 +151,33 @@
         </figure>
 
         <p>
-            The engine became a <strong>bounded context inside the SaaS</strong> rather than a
-            service alongside it. That choice is worth defending: the fabrication calculations
-            always run in the context of a quote belonging to a tenant, they share that
-            transaction, and they have no independent lifecycle. Splitting them across a network
-            boundary would have bought distribution overhead and returned nothing.
+            The engine became a <strong>bounded context inside the SaaS</strong>. The fabrication
+            calculations always run in the context of a quote belonging to a tenant, they share that
+            transaction, and they have no independent lifecycle.
         </p>
 
         <p>
             Multi-tenancy is enforced through EF Core global query filters on
-            <code>TenantId</code>, not through a <code>WHERE</code> clause each query is trusted
-            to remember. Tenant isolation implemented as a convention fails the first time
-            somebody forgets; implemented as a query filter, forgetting is not possible. For a
-            system holding one workshop's pricing against its competitors', that distinction is
-            the whole security model.
+            <code>TenantId</code>. EF Core applies the filter itself, so no query depends on
+            somebody remembering the tenant. A convention of hand-written <code>WHERE</code>
+            clauses fails the first time somebody forgets. The system holds one workshop's pricing
+            against its competitors', so tenant isolation is a security property.
         </p>
 
-        <h2 class="study__heading"><span class="hl-dim">Verified against</span> reality, not against assumptions</h2>
+        <h2 class="study__heading"><span class="hl-dim">Checked against</span> real orders</h2>
 
         <p>
-            The engine is <strong>oracle-verified</strong> — its output is checked against real
-            orders from a working workshop, not against expectations derived from the same
-            understanding that produced the code. A calculation engine validated only against its
-            author's mental model is a mental model with tests. The merged solution carries
-            <strong>491 passing unit tests</strong>.
+            Its output is <strong>checked against real orders</strong> from a working
+            workshop. The merged solution carries <strong>491 passing unit tests</strong>.
         </p>
 
         <p>
-            Alongside those, 72 tests are held deliberately red as the integration specification
-            — and how that decision was reached is worth recording. After restructuring, those 72
-            failed, all of them value assertions against the SaaS's stubbed pricing service. None
-            were "type not found" errors, which is what a bad copy produces; the failures were
-            pre-existing and <em>diagnostic</em>, specifying exactly which multipliers the real
-            engine must satisfy once wired in. Deleting them would have made the suite green while
-            destroying the only written record of that contract, so they were kept failing and
-            documented as the acceptance criteria for integration.
+            Alongside those, 72 tests are held deliberately red as the integration specification.
+            After restructuring, those 72 failed, all of them value assertions against the SaaS's
+            stubbed pricing service. None were "type not found" errors, which is what a bad copy
+            of the engine would produce. The failures were pre-existing and <em>diagnostic</em>,
+            specifying exactly which multipliers the real engine must satisfy once wired in. They
+            were kept failing and documented as the acceptance criteria for integration.
         </p>
 
         <h2 class="study__heading">Stack</h2>
@@ -204,22 +190,12 @@
                     <tr><th scope="row">Persistence</th><td>EF Core, multi-tenant via <code>TenantId</code> global query filters</td></tr>
                     <tr><th scope="row">Auth</th><td>JWT</td></tr>
                     <tr><th scope="row">Documents</th><td>QuestPDF, Arabic right-to-left</td></tr>
-                    <tr><th scope="row">Frontend</th><td>Angular 18 — standalone components, OnPush, NgRx Signals, Arabic RTL</td></tr>
+                    <tr><th scope="row">Frontend</th><td>Angular 18: standalone components, OnPush, NgRx Signals, Arabic RTL</td></tr>
                     <tr><th scope="row">Orchestration</th><td>.NET Aspire (AppHost + ServiceDefaults)</td></tr>
                 </tbody>
             </table>
         </div>
 
-        <h2 class="study__heading"><span class="hl-dim">What this project</span> demonstrates</h2>
-
-        <p class="closing">
-            Domain modelling where correctness is physical rather than notional — a rounding error
-            becomes a mis-cut profile. Choosing a known heuristic for an NP-hard problem, then
-            handling the three practical details that separate a working implementation from a
-            textbook one. Deciding a bounded-context boundary on transaction and lifecycle
-            grounds. Enforcing a security property structurally instead of by convention. And
-            treating failing tests as a specification when that is what they actually are.
-        </p>
 
         <p class="back"><a href="/#work">← Back to selected work</a></p>
     </div>

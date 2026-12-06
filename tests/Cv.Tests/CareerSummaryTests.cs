@@ -87,11 +87,13 @@ public class CareerSummaryTests
             Role("PS Digital", "2023-03", "2024-07"),
             Role("MEEM", "2024-07", "2024-11"),
             Role("PS Digital", "2024-11", "2025-11"),
-            Role("Andalusia", "2025-11", null),
+            Role("Andalusia", "2025-11", "2026-11"),
         ];
 
-        // Mar 2023 to Sep 2026 inclusive of start month = 42 months.
-        Assert.Equal(42, CareerSummary.TotalExperienceInMonths(experience, AsOf));
+        // Mar 2023 to Nov 2026 inclusive of start month = 44 months. The end date is the
+        // one in cv.json: an earlier open end made this fixture describe a role that is
+        // not open, and hid that End is used as given, past the as-of month.
+        Assert.Equal(44, CareerSummary.TotalExperienceInMonths(experience, AsOf));
         Assert.Equal(3, CareerSummary.TotalExperienceInYears(experience, AsOf));
     }
 

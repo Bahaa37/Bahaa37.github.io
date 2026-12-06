@@ -190,6 +190,26 @@ public class CvValidatorTests
     }
 
     [Fact]
+    public void ReportsDotNetElevenClaimedInARoleThatEndedBeforeItsRelease()
+    {
+        // .NET 11 shipped in November 2026. While the release table stopped at .NET 10,
+        // this bullet raised nothing, so the gate let the same defect through again.
+        var role = Role("Andalusia", "2025-11", "2026-10", EmploymentType.FullTime) with
+        {
+            Highlights = [new Highlight { Text = "Moved the services to .NET 11." }],
+        };
+
+        // Exactly one error, for the same reason as the .NET 10 case: ".NET 1" must not
+        // also match inside ".NET 11".
+        var errors = CvValidator.Validate(DocumentWith(role), AsOf)
+            .Where(i => i.Severity == IssueSeverity.Error)
+            .ToList();
+
+        Assert.Single(errors);
+        Assert.Contains(".NET 11 was released", errors[0].Message);
+    }
+
+    [Fact]
     public void WarnsWhenNoPortfolioUrlIsPresent()
     {
         // Without it the printed CV has no route to the case studies and diagrams.

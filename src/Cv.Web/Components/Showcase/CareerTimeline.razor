@@ -19,9 +19,7 @@
         <header class="section__head" data-hl-reveal>
             <h2 class="hl-h2">Experience</h2>
             <p class="hl-lead">
-                @ExperiencePhrase across @Employers.Count employers. Each role's stack line
-                names only what that role's own record mentions, and numbers appear only
-                where they are real.
+                @ExperiencePhrase across @Employers.Count employers.
             </p>
         </header>
 
@@ -52,7 +50,7 @@
                             }
                             @if (IsReturn(role))
                             {
-                                <span class="badge badge--return">Returned</span>
+                                <span class="badge badge--return">Returned Dec 2025 to Mar 2026</span>
                             }
                         </p>
                         @{
@@ -65,7 +63,7 @@
                         }
                         @if (stack.Count > 0)
                         {
-                            <p class="entry__stack">Stack — @string.Join(" · ", stack.Take(StackLineLimit))</p>
+                            <p class="entry__stack">Stack - @string.Join(" · ", stack.Take(StackLineLimit))</p>
                         }
                         <ul class="entry__points">
                             @foreach (var highlight in role.Highlights.Take(PrimaryHighlightCount))

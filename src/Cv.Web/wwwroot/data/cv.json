@@ -4,7 +4,7 @@
     "title": "Senior .NET Engineer — Legacy Modernization & Backend Systems",
     "location": "Alexandria, Egypt",
     "timezone": "EET (UTC+2)",
-    "workingOverlap": "Full overlap with EU hours; mornings overlap with US Eastern",
+    "workingOverlap": "Full overlap with EU hours; afternoons here overlap US Eastern mornings",
     "languages": [
       "Arabic — native",
       "English — professional working proficiency"
@@ -17,7 +17,7 @@
     "gitHub": "https://github.com/Bahaa37",
     "website": "https://bahaa37.github.io"
   },
-  "summary": "Senior .NET engineer working on backend systems and legacy modernization. I designed and wrote the payment middleware behind Texas Chicken in 9 countries — seven gateways, one stateless API — with the team lead reviewing and merging. I led the removal of a distributed transaction coordinator that had frozen a .NET estate, and built the AI-guided workflow that cut its upgrade cycle from 5-7 working days to 3, recognised with a company award. I write the architecture down before I build it.",
+  "summary": "Senior .NET engineer building backend systems for healthcare and payments. My AI-assisted workflow cut upgrade cycles from 5-7 working days to a maximum of 3. I built it at Andalusia Business Solutions. There I led the .NET 10 upgrade of a hospital system's supply chain module and moved its blood bank module from distributed transactions to Temporal.io. Before that, at PS Digital, I designed the payment API behind Texas Chicken's ordering in 9 countries. I write specifications and API contracts as well as code.",
   "skillGroups": [
     {
       "category": "Architecture & Patterns",
@@ -32,7 +32,9 @@
         "Distributed Systems",
         "Distributed Transactions / DTC removal",
         "Workflow Orchestration (Temporal.io)",
-        "SOLID"
+        "SOLID",
+        "Modular monolith",
+        "Sagas"
       ]
     },
     {
@@ -42,10 +44,11 @@
         "Software Requirements Specification (SRS)",
         "Low-Level Design (LLD)",
         "Architecture diagrams",
-        "Workflow and sequence modelling",
+        "Workflow and sequence modeling",
         "Mermaid diagramming",
         "Requirements analysis",
-        "Cross-team technical facilitation"
+        "Cross-team technical facilitation",
+        "API contracts"
       ]
     },
     {
@@ -67,18 +70,31 @@
       "skills": [
         "C#",
         ".NET 9 / .NET 10",
+        ".NET 8",
         "ASP.NET Core",
         "Web API",
         "Entity Framework Core",
         "Dapper",
         "MediatR",
-        "Temporal",
+        "Temporal.io",
         "Blazor",
         "Microsoft SQL Server",
         "LINQ",
         "Query optimization",
         "Redis",
-        "RabbitMQ"
+        "RabbitMQ",
+        "PostgreSQL",
+        "Background workers",
+        "Serilog structured logging",
+        "OpenTelemetry tracing",
+        "Health checks",
+        "Correlation IDs",
+        "Performance metrics",
+        "xUnit",
+        "Moq",
+        "Testcontainers",
+        "Postman / Newman",
+        "Regression harnesses"
       ]
     },
     {
@@ -91,7 +107,13 @@
         "Google Maps API",
         "reCAPTCHA",
         "FluentValidation",
-        "API documentation"
+        "API documentation",
+        "OpenAPI / Swagger",
+        "SOAP",
+        "Webhooks",
+        "Polly resilience policies",
+        "Permission-based authorization",
+        "OWASP API Security Top 10"
       ]
     },
     {
@@ -107,7 +129,11 @@
         "Claude Code",
         "GitHub Copilot",
         "AI training & curriculum design",
-        "Agile / Scrum"
+        "Agile / Scrum",
+        "Octopus Deploy",
+        "Docker (Docker Compose)",
+        "MCP servers",
+        "Multi-agent workflows"
       ]
     },
     {
@@ -130,17 +156,27 @@
       },
       "highlights": [
         {
-          "text": "Led the re-architecture of the platform's Temporal.io orchestrator to remove its distributed transaction coordinator (DTC) dependency — the constraint that had frozen the service estate on unsupported .NET Core 2.2 and .NET Framework 4.5 runtimes.",
+          "text": "Hospital management information system used in Egypt and Saudi Arabia. .NET 10, Temporal.io, RabbitMQ, SQL Server.",
           "tags": [
-            "Architecture",
-            "Legacy Modernization",
-            "Distributed Systems",
-            "Temporal"
+            ".NET 9 / .NET 10",
+            "Temporal",
+            "RabbitMQ",
+            "Microsoft SQL Server"
           ],
           "isFeatured": true
         },
         {
-          "text": "Authored the transformation project template and its governing rules as the first engineer on the modernization initiative, so every subsequent module upgrade started from a known-good shape instead of a blank page.",
+          "text": "Modernization program - Built the AI-assisted workflow the team used for the upgrade: 12 specialized agents, a shared knowledge base of known issues and 51 audited regression cycles; it cut a full upgrade cycle from 5-7 working days to a maximum of 3 and received a company award.",
+          "tags": [
+            "AI Engineering",
+            "Legacy Modernization",
+            "Award",
+            "AI-guided development workflows"
+          ],
+          "isFeatured": true
+        },
+        {
+          "text": "Modernization program - Wrote the project template and rules for the platform's modernization program as its first engineer, ran the cross-team sessions that passed it to other teams, and saw it adopted as the starting point for their upgrades and for orchestrators in 3 domains.",
           "tags": [
             "Legacy Modernization",
             "Tooling"
@@ -148,67 +184,93 @@
           "isFeatured": true
         },
         {
-          "text": "Designed the AI skills and the orchestrating workflow that guide engineers through the modernization, cutting a full upgrade cycle from 5-7 working days to a maximum of 3 — company award for the resulting time and cost saving.",
+          "text": "Blood bank module - Moved the module from distributed transactions (DTC) to Temporal.io sagas with explicit compensation on .NET 10, migrating more than 24 workflows while the legacy service stayed live; DTC was what had kept the platform on .NET Core 2.2 and .NET Framework 4.5.",
           "tags": [
-            "AI Engineering",
-            "Legacy Modernization",
-            "Award"
+            ".NET 9 / .NET 10",
+            "Temporal"
           ],
           "isFeatured": true
         },
         {
-          "text": "Modernized 5 platform modules, led the transformation inside the team, and ran the cross-team sessions that carried the same template and workflow to other teams.",
-          "tags": [
-            "Leadership",
-            "Legacy Modernization"
-          ],
+          "text": "Blood bank module - Documented the orchestrator API with OpenAPI (Scalar), secured it with JWT and covered its endpoints with Postman collections for the team, run through Newman by AI agents.",
+          "tags": [],
           "isFeatured": true
         },
         {
-          "text": "Built an autonomous AI agent on Microsoft Copilot Studio — live in production, not a prototype.",
-          "tags": [
-            "AI Engineering",
-            "Copilot Studio"
-          ],
+          "text": "Product management module (the first module in the program) - Started the module's modernization from the first commit, taking six projects from .NET Framework 4.5.1 and EF6 to .NET 10 and EF Core 10, merged to the dev line after review. Collapsed 70 EF6 migrations into a 3-migration baseline with a script that safely updates existing databases, and designed an idempotent seeding system that was reused in the HR module.",
+          "tags": [],
           "isFeatured": true
         },
         {
-          "text": "Designed and delivered an AI training course for non-technical departments — HR included — earning subject-matter-expert recognition.",
-          "tags": [
-            "AI Enablement",
-            "Training",
-            "Award"
-          ],
+          "text": "Product management module - Shipped the clinical drug form features on the release line (full-text medication search, barcode product lookup, high-risk and controlled medication flags) while onboarding a five-developer team onto the module.",
+          "tags": [],
           "isFeatured": true
         },
         {
-          "text": "Built the team's RabbitMQ watcher, which observes live message flows and analyses them to surface problems in real time.",
+          "text": "Supply chain module (hospital inventory, transfers, goods receipt, returns to vendors) - Led the module's upgrade from ASP.NET Core 2.2 and EF6 to .NET 10 and EF Core 10 as a 5-phase program with one reviewed PR per phase. Converted 802 methods to async with identical endpoint results before and after, and verified 179 endpoints against real data with zero unexpected server errors.",
+          "tags": [],
+          "isFeatured": true
+        },
+        {
+          "text": "Supply chain module - Added per-layer performance metrics (middleware, EF interceptor, repository proxies) with no new dependencies: a load test of 1,200 requests at 535 requests per second with zero errors showed serialization took about half of each request's time.",
+          "tags": [],
+          "isFeatured": true
+        },
+        {
+          "text": "Supply chain module - Diagnosed and fixed a production bug that corrupted inventory average costs, then repaired the data for one market: about 7,300 goods receipts recalculated and 4,700 corrected across 3,800 products, with backups and a rollback plan, without interrupting hospital operations.",
+          "tags": [],
+          "isFeatured": true
+        },
+        {
+          "text": "Supply chain module - Diagnosed a production message-loss incident between supply chain and downstream services by building a RabbitMQ message-flow monitor in two days, and shipped the fix across 4 services and 3 release branches.",
           "tags": [
             "Tooling",
             "RabbitMQ",
             "Observability"
-          ]
+          ],
+          "isFeatured": true
+        },
+        {
+          "text": "Supply chain module - Designed the notification layer for Saudi Arabia's national drug track-and-trace integration (SOAP) and built the return-to-vendor Excel export and the warehouse cost-center journal-entry rules shipped in a live release.",
+          "tags": [],
+          "isFeatured": true
+        },
+        {
+          "text": "Platform, testing and documentation - Independently designed and built a platform that moves production database change requests from ad-hoc chat messages into a governed request, approval, execution and audit workflow (.NET 10, Angular, SQL Server), with 4 xUnit test projects, Docker Compose and CI.",
+          "tags": [],
+          "isFeatured": true
+        },
+        {
+          "text": "Platform, testing and documentation - Built an autonomous AI agent on Microsoft Copilot Studio, live in production; mentored the development team on AI tooling and delivered a 3-day AI workshop for 23 HR staff from 8 teams, after which 5 teams built their own agents.",
+          "tags": [
+            "AI Engineering",
+            "Copilot Studio",
+            "AI Enablement",
+            "Training",
+            "AI training & curriculum design"
+          ],
+          "isFeatured": true
+        },
+        {
+          "text": "Platform, testing and documentation - Top contributor among 29 to the engineering wiki: 175 pages, including an 11-page API contract library and sequence diagrams for each workflow.",
+          "tags": [],
+          "isFeatured": true
         },
         {
           "text": "Worked across Product Owner, QC, DevOps, database, and bug-triage teams to identify defects, refactor problem areas, and keep the modernization aligned across functions.",
           "tags": [
             "Collaboration",
             "Cross-functional"
-          ]
+          ],
+          "isFeatured": true
         },
         {
-          "text": "Mentored the development team on applying AI tooling to daily engineering work.",
-          "tags": [
-            "Mentoring",
-            "AI Enablement"
-          ]
-        },
-        {
-          "text": "Documented complex API endpoints and module workflows as Mermaid flowcharts and sequence diagrams in Markdown, making each system teachable to the next engineer.",
+          "text": "Documented complex API endpoints and module workflows as Mermaid flowcharts and sequence diagrams in Markdown.",
           "tags": [
             "Documentation",
             "Mermaid"
-          ]
+          ],
+          "isFeatured": true
         }
       ]
     },
@@ -223,7 +285,7 @@
       },
       "highlights": [
         {
-          "text": "Designed and wrote the payment middleware behind Texas Chicken in 9 countries — seven gateways behind one stateless API, an adapter per gateway, Clean Architecture with CQRS — in about a month, with the team lead reviewing and merging.",
+          "text": "Designed and built the payment API behind Texas Chicken's ordering in 9 countries: 7 gateways (Checkout.com, MasterCard, Apple Pay, Google Pay) behind one stateless .NET 9 API, one adapter per gateway with Refit clients and Polly retry and circuit-breaker policies, on Clean Architecture and CQRS. JWT and API-key authentication, versioned endpoints, FluentValidation, health checks, Serilog and Swagger. Delivered in about a month; reviewed and merged by the team lead.",
           "tags": [
             "Architecture",
             "Payments",
@@ -232,7 +294,20 @@
           "isFeatured": true
         },
         {
-          "text": "Covered the engineering manager's role for 45 days through an unplanned absence at a business-critical moment — and was promoted as a result.",
+          "text": "Completed an 18-month, single-owner migration of the Texas sales dashboard to a Web API (Web Forms to MVC in the earlier role below): wrote its API contract and built the front end and the API in the Texas back-office API (.NET Framework 4.8, Dapper, MediatR, Serilog); implemented JWT refresh tokens, reworked permission-based authorization and request validation, and reviewed and integrated the team's pull requests.",
+          "tags": [
+            "Legacy Modernization",
+            "Web API"
+          ],
+          "isFeatured": true
+        },
+        {
+          "text": "Re-engaged by the company after leaving (December 2025 to March 2026): ran a static security review of the payment service (15 findings across 8 categories, 3 critical, mapped to OWASP API Security Top 10, CWE and CVSS), rebuilt its callback path with idempotent handling, audit logging and per-gateway controllers, and added the Thawani gateway, now live in production.",
+          "tags": [],
+          "isFeatured": true
+        },
+        {
+          "text": "Covered the engineering manager's role for 45 days during an unplanned absence and was promoted as a direct result.",
           "tags": [
             "Leadership",
             "Promotion"
@@ -248,11 +323,12 @@
           "isFeatured": true
         },
         {
-          "text": "Integrated payment providers, email and SMS gateways, Google Maps, and Google reCAPTCHA across customer-facing products.",
+          "text": "Integrated payment providers, email and SMS gateways, Google Maps and Google reCAPTCHA across customer-facing products.",
           "tags": [
             "Integration",
             "Payments"
-          ]
+          ],
+          "isFeatured": true
         }
       ]
     },
@@ -267,31 +343,22 @@
       },
       "highlights": [
         {
-          "text": "On the inception of a co-working platform for a Saudi government development bank (five cities, team of 5), wrote and reviewed the SRS, set up the project infrastructure, and helped choose a modular monolith over microservices.",
+          "text": "Wrote and reviewed the SRS and low-level design for a co-working platform for a Saudi government development bank, covering five cities, and set up the project structure for a team of 5.",
           "tags": [
-            "Architecture",
-            "SRS",
-            "Modular Monolith",
-            "Systems Analysis"
+            "Software Requirements Specification (SRS)",
+            "Low-Level Design (LLD)"
           ],
           "isFeatured": true
         },
         {
-          "text": "Produced the solution architecture documentation — architecture diagrams and workflow designs — that delivery teams used as the build reference.",
-          "tags": [
-            "Architecture",
-            "Documentation",
-            "Systems Analysis"
-          ],
+          "text": "Helped select a modular monolith over microservices for the team size and expected load.",
+          "tags": [],
           "isFeatured": true
         },
         {
-          "text": "Authored Software Requirements Specification (SRS) and Low-Level Design (LLD) documents, translating business requirements into unambiguous technical specifications teams could build from directly.",
+          "text": "Produced the architecture and workflow diagrams the team built from and took over 2 in-flight projects.",
           "tags": [
-            "SRS",
-            "LLD",
-            "Systems Analysis",
-            "Requirements"
+            "Architecture diagrams"
           ],
           "isFeatured": true
         }
@@ -308,22 +375,19 @@
       },
       "highlights": [
         {
-          "text": "Promoted twice within the first year.",
+          "text": "Promoted twice in the first year.",
           "tags": [
             "Promotion"
           ],
           "isFeatured": true
         },
         {
-          "text": "Led the rebuild of a legacy MVC application — where routine changes had become slow and risky — as a .NET Web API.",
-          "tags": [
-            "Legacy Modernization",
-            "Web API"
-          ],
+          "text": "Migrated the Texas sales dashboard from Web Forms to MVC, front end and back end, single-handedly, and redesigned its database structure around how the system is actually used.",
+          "tags": [],
           "isFeatured": true
         },
         {
-          "text": "Replaced Entity Framework with Dapper on the hot paths, fixing query performance that had become a recurring complaint.",
+          "text": "Replaced Entity Framework with Dapper on the slowest paths to resolve recurring query-performance complaints.",
           "tags": [
             "Performance",
             "Dapper"
@@ -331,50 +395,54 @@
           "isFeatured": true
         },
         {
-          "text": "Redesigned the database structure to match how the system is actually used.",
-          "tags": [
-            "Database",
-            "Architecture"
-          ]
-        },
-        {
-          "text": "Supported the migration onto Azure, moving data processing and storage onto managed services.",
+          "text": "Supported the move to Azure, shifting data processing and storage onto managed services.",
           "tags": [
             "Azure",
             "Cloud Migration"
-          ]
+          ],
+          "isFeatured": true
         }
       ]
     }
   ],
+  "sideProjects": [
+    {
+      "title": "Multi-tenant SaaS for real-estate brokerages",
+      "summary": "In development. .NET 10, ASP.NET Core, PostgreSQL. Tenant isolation enforced at four layers, including PostgreSQL row-level security, with 14 architecture decision records; Serilog logging with correlation IDs, health checks and Testcontainers integration tests."
+    },
+    {
+      "title": "Windoor Wizard Builder",
+      "summary": "SaaS for UPVC window and door workshops, with a cutting-optimization engine validated against real workshop orders. .NET 10, EF Core, Angular, JWT authentication, Redis caching, Polly, and OpenTelemetry and health checks through .NET Aspire service defaults; 491 unit tests (xUnit, Moq)."
+    }
+  ],
   "awards": [
     {
-      "title": "Award for engineering time and cost saving",
+      "title": "Award for engineering time and cost savings",
       "issuer": "Andalusia Business Solutions",
-      "description": "For the AI-guided modernization workflow that cut a system upgrade cycle from 5-7 working days to a maximum of 3."
+      "description": "For the AI-assisted upgrade workflow."
     },
     {
       "title": "Subject Matter Expert recognition",
       "issuer": "Andalusia Business Solutions",
-      "description": "For designing and delivering an AI training course for non-technical departments, including HR."
+      "description": "For designing and delivering the AI workshop for HR teams."
     }
   ],
   "education": [
     {
       "institution": "Information Technology Institute (ITI)",
-      "credential": "Full Stack Development using .NET Framework — Diploma",
+      "credential": "Full Stack Development using .NET - Diploma",
       "period": {
         "start": "2022-11",
         "end": "2023-03"
       },
       "details": [
-        "Career change into software engineering: entered ITI's competitive-entry programme after a first degree outside computer science.",
+        "Career change into software engineering: entered ITI's competitive-entry program after a first degree outside computer science.",
         "Intensive 4-month bootcamp on the Microsoft stack, covering computer science fundamentals."
       ]
     },
     {
       "institution": "Steps Learning Academy",
-      "credential": "Microservices Architecture — Diploma (in progress)",
+      "credential": "Microservices Architecture - Diploma",
       "period": {
         "start": "2025-01",
         "end": null
@@ -385,7 +453,7 @@
     },
     {
       "institution": "Steps Learning Academy",
-      "credential": "Azure Cloud A-to-Z — Diploma (in progress)",
+      "credential": "Azure Cloud - Diploma",
       "period": {
         "start": "2025-01",
         "end": null
@@ -406,21 +474,15 @@
   ],
   "certifications": [
     {
-      "name": "IT Essentials",
-      "issuer": "Cisco Networking Academy",
-      "awarded": "2023-01",
-      "isFeatured": true
-    },
-    {
-      "name": "Software Architecture: From Developer to Architect",
-      "issuer": "LinkedIn Learning",
-      "awarded": "2024-07",
-      "isFeatured": true
-    },
-    {
       "name": "Microservices Design Patterns",
       "issuer": "LinkedIn Learning",
       "awarded": "2024-09",
+      "isFeatured": true
+    },
+    {
+      "name": "Learning RabbitMQ",
+      "issuer": "LinkedIn Learning",
+      "awarded": "2024-08",
       "isFeatured": true
     },
     {
@@ -430,10 +492,21 @@
       "isFeatured": true
     },
     {
-      "name": "Learning RabbitMQ",
+      "name": "Software Architecture: From Developer to Architect",
       "issuer": "LinkedIn Learning",
-      "awarded": "2024-08",
+      "awarded": "2024-07",
       "isFeatured": true
+    },
+    {
+      "name": "Migrating to Azure",
+      "issuer": "LinkedIn Learning",
+      "awarded": "2023-04",
+      "isFeatured": true
+    },
+    {
+      "name": "IT Essentials",
+      "issuer": "Cisco Networking Academy",
+      "awarded": "2023-01"
     },
     {
       "name": "Building a Cloud Architecture Diagram",
@@ -452,11 +525,6 @@
     },
     {
       "name": "Microsoft SQL Server 2022 Essential Training",
-      "issuer": "LinkedIn Learning",
-      "awarded": "2023-04"
-    },
-    {
-      "name": "Migrating to Azure",
       "issuer": "LinkedIn Learning",
       "awarded": "2023-04"
     },
@@ -501,16 +569,16 @@
       "slug": "legacy-modernization",
       "title": "Removing DTC from a distributed orchestrator",
       "shortTitle": "Removing DTC from an orchestrator",
-      "summary": "Re-architected a Temporal.io orchestrator to drop its distributed transaction coordinator dependency, unblocking a service estate frozen on legacy .NET runtimes and cutting the upgrade cycle from 5-7 days to 3.",
+      "summary": "At Andalusia Business Solutions I moved a hospital system's blood bank module from distributed transactions (DTC) to Temporal.io sagas on .NET 10. I also built the AI-assisted workflow the team used for the upgrade.",
       "organisation": "Andalusia Business Solutions",
       "displayOrder": 3,
-      "problem": "The platform's orchestration layer depended on a distributed transaction coordinator to keep multi-service operations consistent. That dependency pinned services to old runtimes — .NET Core 2.2 and .NET Framework 4.5 — because the coordinator's behaviour could not be carried forward cleanly. Every attempted upgrade risked correctness, so the estate stayed frozen and the cost of change kept rising. Understanding and upgrading a single system cycle took 5 to 7 working days.",
-      "approach": "I led the re-architecture of the platform's Temporal.io orchestrator so that consistency no longer relied on a distributed transaction coordinator, replacing ambient transactional guarantees with explicit orchestration on its durable-execution model. Rather than treat each service as a one-off, I authored a transformation project template and the rules governing it, so every later module started from a known-good shape instead of a blank page. I then built a set of AI skills and a workflow over them that guided engineers through the transformation — encoding the decisions that were otherwise re-derived by hand on every module. I led the rollout inside my own team and ran sessions with other teams migrating the same way.",
+      "problem": "The platform is a hospital management information system used in Egypt and Saudi Arabia. Distributed transactions (DTC) were what had kept it on .NET Core 2.2 and .NET Framework 4.5, and the blood bank module still ran on them. A full upgrade cycle also took 5-7 working days.",
+      "approach": "The DTC move was one piece of work. I documented the blood bank module's orchestrator API with OpenAPI (Scalar) and secured it with JWT. I covered its endpoints with Postman collections for the team, run through Newman by AI agents. I moved the module from distributed transactions (DTC) to Temporal.io sagas with explicit compensation on .NET 10. More than 24 workflows moved while the legacy service stayed live.\n\nThe upgrade workflow was a second piece of work. As the program's first engineer, I wrote the project template and its rules. I ran the cross-team sessions that passed it to other teams. Other teams adopted it as the starting point for their upgrades and for orchestrators in 3 domains. The workflow itself has 12 specialized agents, a shared knowledge base of known issues and 51 audited regression cycles, and it received a company award.",
       "outcomes": [
-        "A single upgrade cycle fell from 5-7 working days to a maximum of 3.",
-        "5 modules modernized, with a repeatable template for the rest.",
+        "The AI-assisted upgrade workflow cut a full upgrade cycle from 5-7 working days to a maximum of 3.",
+        "3 modules: I started product management's modernization, led supply chain's upgrade and moved blood bank off DTC.",
         "Company award for the resulting time and cost saving.",
-        "Other teams adopted the same template and workflow."
+        "Other teams adopted the template and its rules for their upgrades and for orchestrators in 3 domains."
       ],
       "stack": [
         "C#",
@@ -525,16 +593,16 @@
       "slug": "ai-enablement",
       "title": "Making AI usable by engineers and non-engineers alike",
       "shortTitle": "Making AI usable across a company",
-      "summary": "Took AI from ad-hoc use to production: trained non-technical departments (SME recognition), shipped an autonomous Copilot Studio agent, and built the AI-guided workflow that cut upgrade cycles from 5-7 days to 3.",
+      "summary": "At Andalusia I mentored the development team on AI tooling and delivered a 3-day AI workshop for 23 HR staff from 8 teams. I also built an autonomous agent on Microsoft Copilot Studio, live in production.",
       "organisation": "Andalusia Business Solutions",
       "displayOrder": 5,
-      "problem": "AI tooling was available but unevenly used. Engineers applied it ad hoc with inconsistent results, and non-technical departments such as HR had no route into it at all — the tools assumed a technical vocabulary their work never required.",
-      "approach": "I treated this as two different problems rather than one. For non-technical staff I designed and delivered a course pitched at their actual workflows instead of at the tooling, which is what earned the subject matter expert recognition. For engineering I went further than training: I built AI skills and an orchestrating workflow that encoded the modernization decisions directly, so the guidance lived in the process rather than in someone's memory. Alongside this I shipped an autonomous agent on Microsoft Copilot Studio, now in production use.",
+      "problem": "At Andalusia, AI tooling was available but unevenly used. Engineers applied it ad hoc, with inconsistent results, and HR had no route into it. A full upgrade cycle also took 5-7 working days.",
+      "approach": "I built an autonomous AI agent on Microsoft Copilot Studio, live in production. I mentored the development team on AI tooling. For HR, I designed and delivered a 3-day AI workshop for 23 staff from 8 teams. I built the upgrade workflow the team used, with 12 specialized agents, a shared knowledge base of known issues and 51 audited regression cycles. It received a company award.",
       "outcomes": [
-        "Subject matter expert recognition for the AI training course.",
-        "Autonomous agent on Microsoft Copilot Studio, in production use.",
-        "AI-guided modernization workflow that cut the upgrade cycle from 5-7 days to a maximum of 3.",
-        "Development team mentored on applying AI tooling to daily engineering work."
+        "Subject Matter Expert recognition for designing and delivering the AI workshop for HR teams.",
+        "5 of the 8 teams built their own agents after the workshop.",
+        "Autonomous agent on Microsoft Copilot Studio, live in production.",
+        "AI-assisted upgrade workflow that cut a full upgrade cycle from 5-7 working days to a maximum of 3."
       ],
       "stack": [
         "Microsoft Copilot Studio",
@@ -547,16 +615,16 @@
       "slug": "windoor-wizard-builder",
       "title": "Windoor Wizard Builder — a fabrication engine that has to be exactly right",
       "shortTitle": "Windoor Wizard Builder",
-      "summary": "A multi-tenant SaaS for Egyptian UPVC window and door workshops, merging a commercial quoting and production platform with a cutting-optimisation engine verified against a real shop floor.",
+      "summary": "SaaS for UPVC window and door workshops, with a cutting-optimization engine validated against real workshop orders.",
       "organisation": "Personal project",
       "displayOrder": 6,
-      "problem": "Egyptian UPVC workshops run on WhatsApp, Excel, and paper. Quotes are priced by hand, cut lists are worked out per job, and the profile offcuts that decide whether a job is profitable are estimated rather than calculated. Generic ERP does not help because it does not model the domain — it has no concept of a frame deduction registry, bar nesting, or the glass area and steel reinforcement that drive real cost. A workshop running generic software still does the hard part on paper.",
-      "approach": "Three decisions carry this system. First, lengths are stored as exact integer tenths of a millimetre rather than as decimals: the shop cuts half-millimetres — 44 of 195 verified rows — and a rounded cut list produces a window that does not fit. The value type deliberately exposes no decimal factory, so rounding cannot enter the model at all; the wrong thing is unrepresentable rather than merely discouraged. Second, bar nesting is one-dimensional bin packing, so it uses First-Fit-Decreasing, with the three details that separate a real implementation from the textbook one: saw kerf charged per cut, loud failure on a piece longer than a bar rather than a best-effort list that cannot be executed, and a stable sort so two runs over one order produce identical cut lists. Every constant — bar length, end trim, kerf, minimum reusable offcut — is supplied by the caller, so a different workshop is configuration rather than code. Third, the engine became a bounded context inside the SaaS rather than a service beside it, because its calculations always run inside a tenant's quote and share that transaction; a network boundary would have bought overhead and returned nothing. Tenant isolation is enforced by EF Core global query filters, not by a WHERE clause every query is trusted to remember.",
+      "problem": "Egyptian UPVC workshops run on WhatsApp, Excel, and paper. Quotes are priced by hand and cut lists are worked out per job. The profile offcuts that decide whether a job is profitable are only estimated. The domain is specific: a frame deduction registry, bar nesting, and the glass area and steel reinforcement that drive real cost. Without software that models them, the hard part is still done on paper.",
+      "approach": "Lengths are stored as exact integer tenths of a millimeter. The shop cuts half-millimeters: 44 of 195 verified rows. A rounded cut list produces a window that does not fit. The value type deliberately exposes no decimal factory, so a rounded length cannot be represented at all. A comment would only have advised against it.\n\nBar nesting is one-dimensional bin packing, so the engine uses First-Fit-Decreasing. Saw kerf is charged per cut. A piece longer than a bar makes the packing fail loudly, so the shop never receives a cut list that cannot be executed. A stable sort means 2 runs over the same order produce identical cut lists. Every constant (bar length, end trim, kerf, minimum reusable offcut) is supplied by the caller, so a different workshop is a configuration change.\n\nThe engine became a bounded context inside the SaaS. Its calculations always run inside a tenant's quote and share that transaction. A separate service would have added the overhead of a network boundary and returned nothing. EF Core global query filters enforce tenant isolation.",
       "outcomes": [
         "491 unit tests passing across domain, application, API, and infrastructure.",
-        "Two half-built systems merged into one .NET 10 monorepo: the SaaS had a stubbed pricing engine, the engine had no tenancy or persistence.",
-        "Cutting engine oracle-verified against real orders from a working workshop, not against assumptions derived from the same understanding that wrote the code.",
-        "72 pre-existing pricing failures kept and documented as the integration specification rather than deleted to make the suite green.",
+        "Alongside the 491 unit tests, 72 pre-existing pricing failures are kept failing and documented as the integration specification.",
+        "2 half-built systems merged into one .NET 10 monorepo: the SaaS had a stubbed pricing engine, and the engine had no tenancy or persistence.",
+        "Cutting engine checked against real orders from a working workshop.",
         "Arabic right-to-left throughout, in the interface and in generated PDFs."
       ],
       "stack": [
@@ -579,16 +647,16 @@
       "slug": "payment-gateway-middleware",
       "title": "One gateway, nine countries",
       "shortTitle": "One gateway, nine countries",
-      "summary": "The payment middleware behind Texas Chicken across 9 countries: seven gateways behind a single stateless API — an adapter per gateway, webhooks validated and forwarded, no database. I designed and wrote it; the team lead reviewed and merged.",
+      "summary": "The payment API behind Texas Chicken's ordering across 9 countries: 7 gateways behind one stateless .NET 9 API, with one adapter per gateway. I designed and wrote it, and the team lead reviewed and merged it.",
       "organisation": "PS Digital",
       "displayOrder": 1,
-      "problem": "Payment integration had to work across nine country markets, each with its own providers, rules, and failure modes. Integrating every market directly into the products would have multiplied the same logic seven times over — seven gateway APIs, seven webhook formats, seven credential schemes — and made every provider change a cross-cutting edit.",
-      "approach": "I designed the middleware and wrote the code; the team lead reviewed and merged each change. One integration surface speaks to the products; behind it, each gateway lives in its own adapter — Checkout.com, Benefit (Bahrain), Sadad (Qatar), PayMarkClick, MasterCard, and Google Pay and Apple Pay tokenized through MasterCard — resolved by a factory, so adding a gateway means adding an adapter rather than editing shared code. Requests run through MediatR CQRS with validation and logging pipeline behaviors.\n\nThe decisive choice was statelessness: no database at all. Client applications keep their own payment state; the middleware generates hosted payment URLs, validates each gateway's webhook signature — SHA-256 and AES for Sadad, SDK-encrypted responses for Benefit, five-layer fraud validation for PayMarkClick — and forwards what is genuine to the client's callback URL. A background worker handles the retries that statelessness still needs. No data stored means nothing to leak, nothing to retain, and horizontal scale by default.",
+      "problem": "Payment integration had to work across 9 countries, each with its own providers, rules and failure modes. Wiring each of the 7 gateways straight into the products would have repeated the same logic 7 times over. Each gateway has its own API, webhook format and credential scheme.",
+      "approach": "I designed the payment API and wrote the code, and the team lead reviewed and merged each change. The products talk to one integration surface. Behind it, each gateway lives in its own adapter, and a factory resolves them. The gateways are Checkout.com, Benefit (Bahrain), Sadad (Qatar), PayMarkClick and MasterCard. Google Pay and Apple Pay are tokenized through MasterCard. So adding a gateway means adding an adapter. Requests run through MediatR CQRS with validation and logging pipeline behaviors.\n\nThe API is stateless, with no database at all. Client applications keep their own payment state. The API generates hosted payment URLs. It validates each gateway's webhook signature: SHA-256 and AES for Sadad, SDK-encrypted responses for Benefit, five-layer fraud validation for PayMarkClick. It forwards validated webhooks to the client's callback URL. A background worker retries failed calls. With no data stored there is nothing to leak, and the API scales horizontally by default.",
       "outcomes": [
         "7 payment gateways across 9 countries behind one API.",
-        "Designed and shipped in about a month. After I left, I was asked back to add one more gateway for go-live, because I held the full picture.",
-        "Stateless by design: zero database, nothing to retain, horizontal scale by default.",
-        "Gateway-specific security carried per adapter — encrypted responses, SHA-256 + AES, fraud-validation layers — instead of in shared code.",
+        "Designed and shipped in about a month.",
+        "Stateless by design, with no database: nothing stored, and horizontal scale by default.",
+        "Gateway-specific security carried in each adapter: encrypted responses, SHA-256 + AES, fraud-validation layers.",
         "New gateways onboarded by adding an adapter, without touching shared logic."
       ],
       "stack": [
@@ -605,7 +673,7 @@
       "evidence": [
         {
           "label": "PS Digital's own Texas Chicken case study",
-          "url": "https://psdigital.me/CaseStudies/Texas_Chicken?id=22"
+          "url": "https://psdigital.me/portfolio/church-s-texas-chicken"
         },
         {
           "label": "Texas Chicken UAE",
@@ -630,40 +698,34 @@
       "slug": "mvc-to-webapi-rebuild",
       "title": "Rebuilding a legacy MVC application as a .NET Web API",
       "shortTitle": "Rebuilding legacy MVC as a Web API",
-      "summary": "A full rebuild of an ageing MVC application into a modern Web API, including a data access migration from Entity Framework to Dapper and a move onto Azure.",
+      "summary": "As the single owner I migrated PS Digital's Texas sales dashboard to a Web API. I had moved it from Web Forms to MVC in my earlier role there. I replaced Entity Framework with Dapper on the slowest paths and supported the move to Azure.",
       "organisation": "PS Digital",
       "displayOrder": 7,
-      "problem": "An existing MVC application had accumulated enough structural debt that routine changes were slow and risky. Its data access layer and database schema had grown organically rather than by design, and query performance had become a recurring complaint.",
-      "approach": "Rather than patch around it, I led a rebuild into a .NET Web API with a redesigned database structure. I replaced Entity Framework with Dapper in the hot paths, trading ORM convenience for explicit control over the SQL where performance mattered. I then supported the migration onto Azure, moving data processing and storage onto managed services.",
+      "problem": "The Texas sales dashboard at PS Digital ran on Web Forms, and its query performance drew recurring complaints. The work ahead of it was a migration to MVC and then to a Web API.",
+      "approach": "The migration spanned two roles. In the earlier one I migrated the dashboard from Web Forms to MVC, front end and back end, single-handedly. I also redesigned its database structure around how the system is actually used. I replaced Entity Framework with Dapper on the slowest paths to resolve the recurring query-performance complaints. I supported the move to Azure, shifting data processing and storage onto managed services.\n\nThe Web API migration took 18 months as the single owner. I wrote its API contract and built the front end and the API in the Texas back-office API (.NET Framework 4.8, Dapper, MediatR, Serilog). I implemented JWT refresh tokens, reworked permission-based authorization and request validation, and reviewed and integrated the team's pull requests.",
       "outcomes": [
-        "Legacy MVC application replaced by a maintainable Web API.",
-        "Query performance improved by moving hot paths from Entity Framework to Dapper.",
-        "Database structure redesigned to match how the system is actually used.",
-        "Application migrated onto Azure managed services."
+        "Texas sales dashboard on a Web API after an 18-month, single-owner migration."
       ],
       "stack": [
-        "C#",
-        "ASP.NET Core Web API",
+        ".NET Framework 4.8",
         "Dapper",
-        "Entity Framework",
-        "SQL Server",
-        "Microsoft Azure"
+        "MediatR",
+        "Serilog"
       ]
     },
     {
       "slug": "multi-tenant-isolation",
       "title": "Four layers between one tenant and the next",
       "shortTitle": "Multi-tenant SaaS: tenant isolation",
-      "summary": "A multi-tenant operations platform for real-estate brokerages, which I re-scoped from a single-client build. Tenant isolation is enforced in four independent layers, and every structural decision is written down as an ADR alongside the code.",
+      "summary": "A multi-tenant SaaS for real-estate brokerages, in development. I re-scoped it from a build for one client. Tenant isolation is enforced at four layers, including PostgreSQL row-level security.",
       "organisation": "Own product · pre-launch",
       "displayOrder": 2,
-      "problem": "It began as a build for one brokerage. That client was too small to justify a product on its own, but the problem — leads arriving from Meta, WhatsApp and property portals with no attribution and no follow-up discipline — exists across brokerages in Egypt and the Gulf. Turning it into multi-tenant software put one property above all others: with a single pilot tenant, every isolation mistake stays invisible until the second tenant arrives, and by then the data is already mixed.",
-      "approach": "I made tenant isolation an invariant enforced four times over rather than a convention every query has to remember.\n\nThe tenant comes only from the authenticated claim, never from a header or a route value. EF Core global query filters are applied by reflection to every tenant-owned entity, so a new table cannot ship without one. PostgreSQL row-level security is forced on every tenant table, driven by a session setting written on each connection open, and the application connects as a role that neither owns the tables nor can bypass the policies; migrations run under a separate owner role. Finally, a SaveChanges interceptor stamps the tenant on every insert and throws on any cross-tenant write.\n\nI rejected query filters alone (one IgnoreQueryFilters call switches them off, and raw SQL never sees them), row-level security alone (a blocked write surfaces as zero rows affected, which reads as success), and a schema per tenant (real migration and connection cost for little gain over row-level security at this stage).\n\nSign-in, which has to find a user before any tenant is known, goes through one locked-down SECURITY DEFINER lookup instead of an unrestricted connection.",
+      "problem": "It began as a build for one brokerage, too small a market for a product. The problem exists across brokerages in Egypt and the Gulf: leads arrive from Meta, WhatsApp and property portals with no attribution and no follow-up discipline. Turning it into multi-tenant software made one requirement matter above all: tenant isolation. Until a second tenant exists, every isolation mistake stays invisible, and by then the data is already mixed.",
+      "approach": "I made tenant isolation an invariant, enforced four times over by the system itself.\n\nThe tenant comes only from the authenticated claim. EF Core global query filters are applied by reflection to every tenant-owned entity, so a new table cannot ship without one. PostgreSQL row-level security is forced on every tenant table. A session setting, written on each connection open, drives it. The application connects as a role that neither owns the tables nor can bypass the policies. Migrations run under a separate owner role. A SaveChanges interceptor stamps the tenant on every insert and throws on any cross-tenant write.\n\nQuery filters alone were not enough: one IgnoreQueryFilters call switches them off, and raw SQL never sees them. Row-level security alone was not enough either: a blocked write surfaces as zero rows affected, which reads as success. A schema per tenant would have added real migration and connection cost for little gain over row-level security at this stage.\n\nSpreadsheet and CSV imports run in 2 phases, all or nothing. Caps refuse a zip-bomb workbook before anything is parsed.\n\nSign-in has to find a user before any tenant is known. It goes through one locked-down SECURITY DEFINER lookup.",
       "outcomes": [
         "14 architecture decision records written alongside the code, each naming the alternatives it rejected.",
-        "Isolation proven by tests, not review: row-level security still blocks access with the EF filters switched off, and the assertions were mutation-tested.",
-        "Spreadsheet and CSV imports run in two phases, all or nothing, with caps that refuse zip-bomb workbooks before parsing.",
-        "Re-scoped from one client to a product: built once, sold to many brokerages.",
+        "Isolation is proven by tests: row-level security still blocks access with the EF filters switched off, and the assertions were mutation-tested.",
+        "Re-scoped from one client to a product: one build for many brokerages, now in development.",
         "Shown here without its name or source code until launch."
       ],
       "stack": [
@@ -682,15 +744,16 @@
       "slug": "coworking-platform-inception",
       "title": "Setting the architecture of a co-working platform at inception",
       "shortTitle": "Co-working platform: inception architecture",
-      "summary": "At the inception of a co-working and entrepreneur-space platform for a Saudi government development bank, across five cities, I wrote and reviewed the SRS, set up the project infrastructure, and drew the architecture a team of five built from.",
+      "summary": "At the inception of a co-working and entrepreneur-space platform for a Saudi government development bank, I wrote and reviewed the SRS and low-level design. It covers 5 cities. I also set up the project structure and drew the architecture a team of 5 built from.",
       "organisation": "MEEM Development",
       "displayOrder": 4,
-      "problem": "The platform had to manage rentable offices and co-working spaces across five Saudi cities, with companion apps — 3D mapping of the spaces among them — expected later. The team was small: three backend and two frontend engineers. Before any feature work it needed a specification precise enough to build from, a project structure everyone would share, and an answer to the first structural question: microservices or a modular monolith.",
-      "approach": "I wrote and reviewed the Software Requirements Specification and the low-level design, so the business requirements became specifications the team could build from directly. I set up the project infrastructure and drew the architecture and workflow diagrams in draw.io and Mermaid.\n\nOn the structural question we chose a modular monolith: a team of five and a modest user base would have paid the operational cost of microservices without collecting the benefit, while clean module boundaries kept the door open for the companion apps to grow out later. In the same period I took over two in-flight projects for maintenance and bug fixing, and studied alongside the work to get ahead of a domain that was new to me.",
+      "problem": "The platform had to manage rentable offices and co-working spaces across 5 Saudi cities. Companion apps were expected later, 3D mapping of the spaces among them. The team was small: 3 backend and 2 frontend engineers. Before any feature work it needed a specification precise enough to build from and a project structure everyone would share. It also needed an answer to the first structural question: microservices or a modular monolith.",
+      "approach": "I wrote and reviewed the Software Requirements Specification and the low-level design, so the business requirements turned into specifications the team could use directly. I set up the project structure and drew the architecture and workflow diagrams in draw.io and Mermaid.\n\nFor the structural question, I helped select a modular monolith over microservices for the team size and expected load. For a team of 5 and a modest user base, microservices would have cost more than they returned. Clean module boundaries leave room for the companion apps. In the same period I took over 2 in-flight projects for maintenance and bug fixing. I also studied alongside the work to get ahead of a domain that was new to me.",
       "outcomes": [
-        "Modular monolith chosen over microservices for a team of 5, with module boundaries that leave room for the companion apps.",
-        "An SRS and low-level design the team built from directly.",
-        "Project infrastructure and architecture diagrams in place before feature work began."
+        "A modular monolith over microservices for a team of 5: I helped make the choice, and the module boundaries leave room for the companion apps.",
+        "An SRS and low-level design for 5 cities.",
+        "Project structure set up for a team of 5, and architecture and workflow diagrams drawn before feature work began.",
+        "2 in-flight projects taken over."
       ],
       "stack": [
         "Solution architecture",
@@ -702,5 +765,5 @@
       ]
     }
   ],
-  "summaryExtended": "Senior .NET engineer specializing in legacy modernization — taking on the systems considered too risky to change. Designed and wrote, with the team lead reviewing and merging: the stateless payment middleware behind Texas Chicken in 9 countries, seven gateways behind one API, an adapter per gateway, on Clean Architecture with CQRS. Led the re-architecture that removed the distributed transaction coordinator (DTC) dependency from a platform's Temporal.io orchestrator, unblocking a service estate frozen on .NET Core 2.2 and .NET Framework 4.5; a single upgrade cycle fell from 5-7 working days to a maximum of 3, recognised with a company award. Authored the transformation template, its governing rules, and an AI-guided workflow that let other teams repeat the migration; 5 platform modules modernized so far. Designs as well as builds: solution architecture documents, SRS and low-level design, Mermaid workflow models, and architecture decision records — including the four-layer tenant isolation of a multi-tenant SaaS now in development. AI that ships: an autonomous Copilot Studio agent in production use, an AI-guided modernization workflow other teams now run, and company-wide AI training (subject-matter-expert recognition). Targeting senior .NET engineering roles; currently completing diplomas in microservices architecture and Azure."
+  "summaryExtended": "Senior .NET engineer building backend systems for healthcare and payments: C#, ASP.NET Core on .NET 10, Clean Architecture, CQRS, RabbitMQ and Temporal.io. At Andalusia Business Solutions I led the .NET 10 upgrade of a hospital system's supply chain module. I moved its blood bank module from distributed transactions to Temporal.io. I built the AI-assisted workflow that cut each upgrade cycle from 5-7 working days to a maximum of 3. Before that, at PS Digital, I designed the payment API behind Texas Chicken's ordering in 9 countries. I single-handedly migrated the Texas sales dashboard from Web Forms to MVC to a Web API. I write specifications and API contracts as well as code, mentor developers, and work with QA, DevOps and product teams to deliver to production."
 }

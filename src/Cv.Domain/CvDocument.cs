@@ -30,6 +30,13 @@ public sealed record CvDocument
 
     public IReadOnlyList<Certification> Certifications { get; init; } = [];
 
+    /// <summary>
+    /// Work built outside employment, one line each on the printed CV. Null until the data
+    /// carries any, and left out of the serialized file while it is (CvJson skips nulls): an
+    /// empty list in cv.json would be a schema field with nothing behind it.
+    /// </summary>
+    public IReadOnlyList<SideProject>? SideProjects { get; init; }
+
     /// <summary>Formal recognition received at work. Distinct from certifications, which are earned by study.</summary>
     public IReadOnlyList<Award> Awards { get; init; } = [];
 
@@ -107,4 +114,16 @@ public sealed record SkillGroup
     public required string Category { get; init; }
 
     public IReadOnlyList<string> Skills { get; init; } = [];
+}
+
+/// <summary>
+/// A project built outside employment. One printed line, unlike a <see cref="CaseStudy"/>,
+/// which is the showcase page's depth layer: the CV names the project and what it is.
+/// </summary>
+public sealed record SideProject
+{
+    public required string Title { get; init; }
+
+    /// <summary>The rest of the line, punctuation included, as the CV source prints it.</summary>
+    public required string Summary { get; init; }
 }

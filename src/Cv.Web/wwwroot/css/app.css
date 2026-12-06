@@ -12,16 +12,39 @@
     /* The fixed .hl-header's total height — 72px, growing to the two-row mobile
        strip under 720px. Everything that must clear the bar reads this. */
     --site-header-h: var(--hl-header-h);
-    --scroll-margin: calc(var(--site-header-h) + 1.3rem);
+    /* The air a section anchor leaves BELOW the header. The header's own height is
+       html's scroll-padding-top (see the html rule): every scroll into view keeps
+       clear of it, and the two add up. Before that padding existed this carried the
+       header's height too; it gave it up so anchors land where they always did. */
+    --scroll-margin: 1.3rem;
     /* The dock's total height: 8px bar padding twice, a 44px pill, the hairline.
        Everything that must clear the dock (footer, back-to-top) reads this. */
     --site-dock-h: 61px;
 }
 
-/* FocusOnNavigate (App.razor) moves focus to each page's h1 so screen readers announce
-   the new page. That focus is programmatic, not a control the visitor can act on, so it
-   must not draw the kit's focus ring around the page title. */
-h1:focus { outline: none; }
+/* FocusOnNavigate (App.razor) moves focus to each page's main landmark, so screen
+   readers announce the new page and the next Tab starts at the top of the content.
+   It used to land on the h1, which follows the header and the crumbs in DOM order:
+   one Tab jumped past both, and nothing on screen said where focus was.
+
+   The sign cannot sit on main's own edge. main starts at y=0 under the fixed header
+   on every page that has one, so an outline there is painted behind the bar. It
+   sits at the header's lower edge instead, as a fixed hairline in the kit's own
+   focus colour, and stays in view as the page scrolls. Fixed is what keeps it
+   honest after a hash navigation lands part-way down. /cv renders without the
+   header (EmptyLayout), so there the bar is at the top (.cv-main below). */
+main:focus-visible { outline: none; }
+main:focus-visible::after {
+    content: "";
+    position: fixed;
+    top: var(--site-header-h);
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--hl-accent-teal);
+    z-index: 101;
+    pointer-events: none;
+}
 
 
 /* ==========================================================================
@@ -40,6 +63,12 @@ html {
     caret-color: var(--hl-accent);
     scrollbar-color: var(--hl-text-5) var(--hl-bg);
     -webkit-text-size-adjust: 100%;
+    /* The fixed chrome, kept clear by every scroll into view: an anchor, a fragment,
+       a control that takes focus. Without it a Tab stop that scrolled in below the
+       fold landed under the dock and one above the fold under the header, focused
+       and invisible. */
+    scroll-padding-top: var(--site-header-h);
+    scroll-padding-bottom: calc(var(--site-dock-h) + 1rem);
 }
 
 body {
@@ -78,6 +107,25 @@ a {
 }
 a:hover { color: var(--hl-accent-bright); text-decoration-thickness: 2px; }
 
+/* Light theme keeps the rest colour on hover. --hl-accent-bright is the dark theme's
+   mint; its light value (#059669) measured 3.45:1 on the page and 3.77:1 on a white
+   window, under the 4.5:1 floor, so a link grew fainter the moment the pointer found
+   it. --hl-accent (#047857) holds 5.1:1 there. :where() keeps these at the weight of
+   a:hover itself: every link that owns its hover colour (nav, crumbs, footer, dock,
+   the CV pill, the study's rows and cards) still wins, in both themes. Like the kit's
+   light tokens, the rule is written twice, for an explicit choice and for the system
+   default. */
+@media (prefers-color-scheme: light) {
+    :where(:root:not([data-theme="dark"])) a:hover { color: var(--hl-accent); }
+}
+:where(:root[data-theme="light"]) a:hover { color: var(--hl-accent); }
+
+/* A primary pill keeps its ink on hover. a:hover outweighs the kit's .hl-btn--primary
+   (class and type against a class), so the label took the link's hover colour: the
+   bright mint on the white pill measured 1.24:1 in the dark theme, the label all but
+   gone under the pointer. The pill's hover is the kit's lift and glow; its colour stays. */
+a.hl-btn--primary:hover { color: var(--hl-action-ink); }
+
 h1, h2, h3, h4 {
     margin: 0;
     font-family: var(--hl-font-sans);
@@ -109,7 +157,9 @@ img, svg { display: block; max-width: 100%; }
 .skip-link {
     position: fixed;
     top: .75rem; left: .75rem;
-    z-index: 100;
+    /* Above the header and the dock (the kit gives both 100): it only shows when
+       focused, and at the same level the header painted over it. */
+    z-index: 101;
     padding: .6rem 1rem;
     background: var(--hl-surface-2);
     border: 1px solid var(--hl-text-5);
@@ -135,6 +185,12 @@ main {
     padding-top: var(--site-header-h);
     padding-bottom: 3rem;
 }
+
+/* /cv (PrintCv.razor) renders with EmptyLayout and has no header, so the bar's
+   clearance would be an empty band above the document. The focus bar that sits at
+   the header's lower edge on every other page starts at the top here. */
+.cv-main { padding-top: 0; }
+.cv-main:focus-visible::after { top: 0; }
 
 /*
     A section, not a card. The previous worlds floated every section as a paper
@@ -239,6 +295,15 @@ main {
     right: -11rem;
 }
 
+/* ... and behind it in the paint order too. The glow is a positioned element and the
+   console was not, so the orb painted OVER the window: it tinted the title's glyphs and
+   its backdrop, and the title measured 4.2:1 by its computed colour at 1440 in the dark
+   theme. One position and one z-index put the window where the line above says. */
+.hero__console {
+    position: relative;
+    z-index: 1;
+}
+
 .hero__grid {
     display: grid;
     gap: var(--hl-space-40);
@@ -288,6 +353,28 @@ main {
     line-height: 1.4;
     text-transform: none;
     letter-spacing: normal;
+}
+
+/* Laptop viewports: wide enough for the desktop hero, too short for the hero to end
+   above the contact dock. Measured at 1280x720 and 1366x650: the hero's top padding
+   and the pitch's and actions' margins are what lift the console's chips, their
+   captions and the figure numbers out of the bar's band. The three declarations go
+   together, and this is the only lever for it: space added at the hero's foot lands
+   below the content, not above it. With the runtime booted the dock also waits for
+   a scroll on these viewports (the dock rule below); the saved page and reduced
+   motion keep it on, so this block has to hold on its own.
+
+   The ceiling is 800px, where the dock rule's is 780. The hero's small type grew to
+   12 and 13px (.hero__fact-label and "Console type" below), which makes the hero at
+   its full padding 6px taller than when 780 was measured: at 780px tall its lowest
+   caption then sat 1 to 4px inside the dock's band from 1366 wide up (it used to
+   clear it by 2 to 5px at 1366 and 1440), and cleared it by under 2px at 785. From
+    800px the full hero clears the dock by 15.7px or more at every width measured
+    (1280 to 1536), so the compact block holds until there. */
+@media (min-width: 721px) and (max-height: 799.98px) {
+    .hero { padding-block-start: 1.5rem; }
+    .hero__pitch,
+    .hero__actions { margin-top: 1rem; }
 }
 
 /* THE MOBILE CONTRACT (STORY): the console sits inside the first phone
@@ -354,26 +441,58 @@ main {
 
 .hero__fact-label {
     font-family: var(--hl-font-mono);
-    font-size: .6875rem;
+    /* 12px, not 11: nothing on the main pages is set under 12px. */
+    font-size: .75rem;
     line-height: 1.45;
     color: var(--hl-text-4);
 }
 
+/* From 720 to 959px the four cells run across the hero's own mesh, and the third sits
+   on its teal radial: text-4 measured 3.9 to 4.1:1 at every width of that range in the
+   dark theme (4.05 at 768) and 5.4:1 or more outside it. One step lighter clears the
+   range; elsewhere text-4 stays. */
+@media (min-width: 720px) and (max-width: 959.98px) {
+    .hero__fact-label { color: var(--hl-text-2); }
+}
+
 /* ------------------------------------------------------------------ */
 /* The console's chips — commands, so they left-align and never         */
-/* squeeze below the longest slug                                      */
+/*  squeeze below the longest label                                     */
 /* ------------------------------------------------------------------ */
 
-/* The chip labels are the studies' slugs (mono commands, matching the
-   console's own "open {slug}" line). The longest is ~210px at chip size, so
-   the grid floors a cell at 13.25rem instead of the kit's 7.5rem — auto-fill
-   then yields one generous column on phones and two only where both fit,
-   rather than ellipsizing mid-range. */
+/* The chip cells are floored at 13.25rem instead of the kit's 7.5rem: the labels
+   were the studies' slugs (mono commands, matching the console's own "open {slug}"
+   line; the longest ~210px at chip size), and at that floor auto-fill yields one
+   generous column on phones and two only where both fit. The floor stays; the kit's
+   one-line label does not.
+
+   A label now has to fit as a sentence: the labels are set to become the studies'
+   short titles (155 to 303px of text at chip size), and the kit keeps a label on one
+   line with an ellipsis (hairline.css .hl-chip__label), which cut five of the seven
+   at 1280, 1366 and 768 and one at 360. So inside the hero console a label wraps
+   instead, and only there: with the titles swapped in, no label runs past two lines,
+   the rows stay 4 at 1280, 3 at 768 and 7 at 360, and the console grows 6px while
+   the hero does not change at 1280x720. The chip gives up 4px of its block padding
+   for the same reason.
+
+   The chips are buttons (Hero.razor says why), and a button centres its own text
+   where a link inherits the page's alignment: text-align keeps a wrapped label on
+   the command's left edge. */
 .hero__console .hl-window__chips {
     grid-template-columns: repeat(auto-fill, minmax(13.25rem, 1fr));
 }
 
-.hero__console .hl-chip { justify-content: flex-start; }
+.hero__console .hl-chip {
+    justify-content: flex-start;
+    padding-block: var(--hl-space-4);
+    text-align: start;
+}
+
+.hero__console .hl-chip__label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+}
 
 /* ==========================================================================
    Header — the kit's fixed 72px bar (.hl-header); the name row, nav, theme
@@ -387,9 +506,13 @@ main {
 @media (max-width: 720px) {
     .site-header.hl-header { height: auto; min-height: var(--hl-header-h); }
     .header-capsule { padding-block: .55rem; row-gap: .1rem; }
+    /* The nav drops to a row of its own after the name and the switch, whatever the
+       markup order: on a phone the switch belongs on the name row. */
+    .site-nav { order: 3; }
     /* The whole-page offset below the fixed bar: row 1 (name + 44px switch), the
        nav strip (44px targets), and the capsule's block padding. Kept in step with
-       the markup; --scroll-margin reads it for the section anchors. */
+       the markup; html's scroll-padding-top reads it, so section anchors and Tab
+       stops clear the two-row strip. */
     :root { --site-header-h: 118px; }
 }
 
@@ -433,7 +556,6 @@ main {
     align-items: center;
     gap: .15rem;
     flex-basis: 100%;
-    order: 3;
     overflow-x: auto;
     scrollbar-width: none;
 }
@@ -470,15 +592,13 @@ main {
     text-decoration: none;
 }
 
-/* Wide: one row — name, then the nav and the theme switch together at the far
-   end. Under 720px the nav wraps below both (order 3, full basis), which is the
-   collapsed strip. */
+/* Wide: one row in markup order — name, nav, switch — with the name's auto margin
+   pushing the nav and the switch to the far end. No order property here on purpose:
+   the markup is written in the order the bar was already drawn on wide screens, so
+   DOM order, visual order and Tab order agree. Under 720px the nav wraps below both
+   (order 3, full basis), which is the collapsed strip. */
 @media (min-width: 721px) {
-    .site-nav {
-        flex-basis: auto;
-        order: 1;
-    }
-    .theme-toggle { order: 2; }
+    .site-nav { flex-basis: auto; }
     .header-capsule { flex-wrap: nowrap; }
 }
 
@@ -565,8 +685,8 @@ main {
    Markers — status words and metric chips (the kit's pills cover buttons)
    ========================================================================== */
 
-/* Status words, not stickers: "Current", "Returned", "In progress" read as
-   text with a marker. Squared stamps and capsules both retired. */
+/* Status words, not stickers: "Current" and "Returned" read as text with a marker,
+   "In progress" as the words alone. Squared stamps and capsules both retired. */
 .badge {
     display: inline-flex;
     align-items: center;
@@ -591,8 +711,17 @@ main {
 }
 .badge--return { color: var(--hl-text-4); }
 .badge--return::before { content: "↺"; }
-.badge--progress { color: var(--hl-text-4); }
-.badge--progress::before { content: "· "; }
+
+/* The words alone, with room of their own. The badge sits in the same paragraph as
+   the dates, and on a phone it wraps to a line under them: with the "· " it used to
+   carry that line read "· In progress", a stray dot in front of two words. The start
+   margin is for the widths where it does share the dates' line, so "Present" and "In
+   progress" do not run together; nowrap would force that line at every width, and at
+   360px the dates already fill it. */
+.badge--progress {
+    color: var(--hl-text-4);
+    margin-inline-start: .35rem;
+}
 
 .metric-chip {
     display: inline;
@@ -670,10 +799,30 @@ main {
     left: calc(50% - 20rem);
 }
 
+/* Above the orb, in the paint order. The glow is a positioned element and the window
+   was not, so "behind it" further up was false: the orb painted over the opaque window
+   and tinted its title's glyphs and backdrop, and the title measured 4.3:1 by its
+   computed colour at every width in the dark theme (4.9:1 with the glow hidden). */
+.skills-panel__window {
+    position: relative;
+    z-index: 1;
+}
+
 /* The evidence window is a short log, not the hero's tall console: it hugs its
    content instead of holding the kit's fixed 15/18rem height. */
 .skills-tabs .hl-window__log {
     height: auto;
+}
+
+/* From 720px up the kit lays the seven tabs out as equal flex items with 16px
+   of side padding each (hairline.css .hl-tabs__tab), so they need 712px while
+   their list is 668 to 685px wide at viewports 720 to 737px: the last tab,
+   Frontend, reached to x 737.6 and the home page scrolled sideways. Six pixels
+   of side padding keeps the row inside the list; from 768px the kit's own
+   padding is back. The kit's phone rule (up to 719px, a scrollable strip) and
+   the style guide's tabs are not touched. */
+@media (min-width: 720px) and (max-width: 767px) {
+    .skills-tabs .hl-tabs__tab { padding-inline: var(--hl-space-6); }
 }
 
 .skills-panel__copy .hl-h3 {
@@ -838,6 +987,10 @@ main {
 
 .diagram__toggle { text-decoration: none; }
 
+/* The box pans, never the page (diagram-interop.js keeps a wide graph at its
+   natural size so its labels stay readable), and it is capped at 70vh so a tall
+   graph cannot fill a whole screen with its blank corners: what does not fit
+   scrolls inside the box on both axes. */
 .diagram__canvas {
     flex-basis: 100%;
     margin-top: var(--hl-space-16);
@@ -847,6 +1000,25 @@ main {
     border-radius: var(--hl-r-window);
     text-align: center;
     min-height: 80px;
+    max-height: 70vh;
+    overflow: auto;
+}
+
+/* The cue under a diagram that is wider than its box. Only the renderer knows
+   that, so it marks the canvas with data-overflow and this line shows under a
+   marked canvas alone. It is a state the renderer sets: never a reveal, so
+   motion.js has no hand in it, and without script no diagram is drawn at all.
+   The class name carries neither "diagram" nor "mermaid" on purpose —
+   site_audit.py treats every element named after one as a diagram container. */
+.scroll-cue { display: none; }
+
+.diagram__canvas[data-overflow] + .scroll-cue {
+    display: block;
+    flex-basis: 100%;
+    margin-top: var(--hl-space-12);
+    font-size: .85rem;
+    line-height: 1.5;
+    color: var(--hl-text-3);
 }
 
 .diagram__fallback {
@@ -866,10 +1038,275 @@ main {
 }
 
 /* ==========================================================================
-   /cv — the printable document's on-page chrome (page itself stays plain).
-   The action bar's rules live scoped in PrintCv.razor.css; only the print
-   drop-out below (in the print section) is site-wide.
+   /cv — the document on screen. White paper in both themes.
+   ==========================================================================
+   UNSCOPED under .cv-main on purpose. prerender.py writes its own copy of this page
+   into the static shell, and that copy carries no scope attribute, so these rules
+   reached only the booted render while they lived in PrintCv.razor.css: a visitor read
+   the saved copy as a plain browser document and then watched it become a serif sheet
+   when the runtime swapped the two. Every selector names .cv-main, the class the main
+   element of both copies carries, because unscoped a bare .role or .sep would match any
+   later use of those names anywhere on the site.
+
+   PrintCv.razor.css keeps the print block alone (the two-page setting). That block is
+   scoped and these rules are not, at the same weight, so in print it wins only because
+   the isolation bundle loads after this sheet. The base rules below therefore stay
+   outside any media query, exactly as they were: they are what the print block
+   overrides. The screen-only groups hold values the print block never sets.
    ========================================================================== */
+
+/* The placeholder this page renders while cv.json loads. It is the page's whole
+   render then, outside main, so it cannot be reached through .cv-main: as a direct
+   child of #app the rule still cannot touch another page's loading state (.booting). */
+#app > .loading {
+    padding: 2rem;
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--hl-text-3);
+}
+
+/*
+    The action row is on-page chrome, so it wears the kit's pills (the classes ride
+    the markup; hairline.css owns their look) while the document below stays plain —
+    plain where machines read, expressive where humans look. The row is .no-print,
+    so nothing here can reach the PDF; the rules are layout only.
+*/
+.cv-main .cv-actions {
+    max-width: 8.5in;
+    margin: 0 auto;
+    padding: 1rem 0.75in 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    font-family: var(--hl-font-sans);
+    font-size: 0.9rem;
+    color: var(--hl-text-3);
+}
+
+.cv-main .cv-actions > * { margin: 0; }
+
+.cv-main .cv {
+    max-width: 8.5in;
+    margin: 0 auto;
+    padding: 0.5in 0.75in 0.75in;
+    background: #fff;
+    color: #1a1a1a;
+    /* A serif body face reads better in print and extracts cleanly. */
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 10.5pt;
+    line-height: 1.42;
+}
+
+/* The document is white paper in both themes, but the kit colours every heading and
+   link from the theme: in dark mode the name and section headings went near-white on
+   white. Screen only, so the printed PDF stays what it was. */
+@media screen {
+    .cv-main .cv h1,
+    .cv-main .cv h2,
+    .cv-main .cv h3 { color: #1a1a1a; }
+    .cv-main .cv a { color: #14425f; }
+}
+
+.cv-main .cv-header {
+    margin-bottom: 0.9rem;
+}
+
+.cv-main .cv h1 {
+    margin: 0;
+    font-size: 20pt;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.cv-main .cv-title {
+    margin: 0.15rem 0 0.3rem;
+    font-size: 12pt;
+    color: #14425f;
+}
+
+.cv-main .cv-contact {
+    margin: 0;
+    /* On-screen measure only: ATS extraction is linear, so wrapping changes nothing
+       it reads, and the cap ≈ the print content width anyway. */
+    max-width: 68ch;
+    font-size: 9.5pt;
+    color: #333;
+}
+
+.cv-main .cv-contact a {
+    color: #14425f;
+    text-decoration: none;
+}
+
+.cv-main .cv-availability {
+    margin: 0.25rem 0 0;
+    font-size: 9pt;
+    color: #555;
+}
+
+.cv-main .sep {
+    color: #999;
+    padding: 0 0.25rem;
+}
+
+.cv-main .cv section {
+    margin-top: 0.85rem;
+}
+
+.cv-main .cv h2 {
+    margin: 0 0 0.4rem;
+    padding-bottom: 0.15rem;
+    font-size: 11.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid #14425f;
+}
+
+.cv-main .cv h3 {
+    margin: 0;
+    font-size: 11pt;
+}
+
+.cv-main .role {
+    margin-bottom: 0.65rem;
+    /* Keep a job block whole rather than splitting it across a page break. */
+    break-inside: avoid;
+}
+
+.cv-main .role-meta {
+    margin: 0.05rem 0 0.25rem;
+    font-size: 9.5pt;
+    font-style: italic;
+    color: #555;
+}
+
+.cv-main .cv ul {
+    margin: 0.2rem 0 0;
+    padding-left: 1.1rem;
+}
+
+.cv-main .cv li {
+    margin-bottom: 0.22rem;
+}
+
+.cv-main .skill-line {
+    margin: 0 0 0.2rem;
+}
+
+.cv-main .cert-note {
+    margin: 0.35rem 0 0;
+    font-size: 9.5pt;
+    font-style: italic;
+    color: #555;
+}
+
+/* Screen only, and after the base rules they override. The PDF is printed from this
+   same page, so each of these is a value the print block does not set and the sheet on
+   paper keeps: the contact block at 13px and the availability line at 12.7px (they were
+   12.7 and 12), and the separators at #767676, 4.54:1 on the white sheet, where #999
+   measured 2.85:1. */
+@media screen {
+    .cv-main .cv-contact { font-size: 10pt; }
+    .cv-main .cv-availability { font-size: 9.5pt; }
+    .cv-main .sep { color: #767676; }
+}
+
+/*
+    The inside of the saved copy. prerender.py writes the document as plain elements
+    (h1, p, ul, h2, article) with none of PrintCv.razor's classes, so of the rules
+    above it takes the sheet and the three heading sizes only: its section headings sat
+    flush under the paragraph above, its roles ran together, and the title, the dates
+    and the contact addresses wore body type. Each rule here gives that structure what
+    one class rule above gives the booted one, and is keyed on the structure because
+    there is nothing else to key it on: a sibling chain from the name for the header
+    (title, addresses, availability, in that order), the sheet's direct h2 and article
+    children for sections and roles. All of it inside .prerendered--cv, which leaves
+    with the saved page at boot. If prerender.py ever writes the classes, the h2 and
+    article stop being direct children and these simply stop matching.
+*/
+
+/* .cv-title */
+.prerendered--cv .cv > h1 + p {
+    margin: .15rem 0 .3rem;
+    font-size: 12pt;
+    color: #14425f;
+}
+
+/* .cv-contact: one address per list item. The items are inline, as the spans of the
+   booted paragraph are, so the block breaks where that one does, at the pipe between
+   two (.sep); an address itself never splits. As flex items they wrapped a line at a
+   time and kept the list's item margins: 35.7px taller than the booted block at 390,
+   moving everything under it when the saved page gave way at boot. One line of
+   difference is left at 390. The booted paragraph's last three pipes have no space
+   before them, so its fourth line fits by 0.2px; the list's pipes are all alike. */
+.prerendered--cv .cv > h1 + p + ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: 68ch;
+    font-size: 9.5pt;
+    color: #333;
+}
+
+.prerendered--cv .cv > h1 + p + ul > li {
+    display: inline;
+    white-space: nowrap;
+}
+
+.prerendered--cv .cv > h1 + p + ul > li + li::before {
+    /* The space after the pipe is where a line may break, as after the booted .sep.
+       The item's nowrap is its own: this box sets it back. */
+    content: "| ";
+    white-space: normal;
+    padding: 0 .25rem;
+    color: #999;
+}
+
+.prerendered--cv .cv > h1 + p + ul a {
+    color: #14425f;
+    text-decoration: none;
+}
+
+/* .cv-availability */
+.prerendered--cv .cv > h1 + p + ul + p {
+    margin: .25rem 0 0;
+    font-size: 9pt;
+    color: #555;
+}
+
+/* section: the air above a section heading */
+.prerendered--cv .cv > h2 { margin-top: .85rem; }
+
+/* .role, and .role-meta for the dates line under its heading */
+.prerendered--cv .cv > article {
+    margin-bottom: .65rem;
+    break-inside: avoid;
+}
+
+.prerendered--cv .cv > article > p {
+    margin: .05rem 0 .25rem;
+    font-size: 9.5pt;
+    font-style: italic;
+    color: #555;
+}
+
+/* .skill-line: a paragraph that opens with its own label */
+.prerendered--cv .cv > p:has(> strong) { margin: 0 0 .2rem; }
+
+/* .cert-note: the note under the last list, when there is one */
+.prerendered--cv .cv > ul + p:last-child {
+    margin: .35rem 0 0;
+    font-size: 9.5pt;
+    font-style: italic;
+    color: #555;
+}
+
+/* The screen-only group, again: the same three values as above. */
+@media screen {
+    .prerendered--cv .cv > h1 + p + ul { font-size: 10pt; }
+    .prerendered--cv .cv > h1 + p + ul + p { font-size: 9.5pt; }
+    .prerendered--cv .cv > h1 + p + ul > li + li::before { color: #767676; }
+}
 
 /* ==========================================================================
    Contact — the section itself is Home.razor's (scoped there); the marquee and
@@ -893,7 +1330,12 @@ main {
 }
 
 @media (min-width: 720px) {
-    .site-footer__grid { grid-template-columns: minmax(0, 1fr) auto; }
+    /* The first column has a floor. With minmax(0, 1fr) the links' auto track claimed
+       its full one-line width first (537px of links) and left the name 38px at 720 and
+       86px at 768: the name broke over three lines, the title over nine and six, and
+       the longest word crossed the column rule into the links cell. At 16rem the name
+       holds one line and the links wrap in the room that is left. */
+    .site-footer__grid { grid-template-columns: minmax(16rem, 1fr) minmax(0, auto); }
 }
 
 .site-footer__who {
@@ -987,16 +1429,23 @@ main {
     .hl-dock .contact-dock__action { padding-inline: var(--hl-space-10); gap: .35rem; font-size: .84rem; }
 }
 
-/* Mobile only: the dock waits until the visitor has moved, so the first viewport
-   is never masked. The class is motion.js's; the gate sits behind .js-motion, so
-   no-JS and reduced-motion keep the dock on. */
-@media (max-width: 720px) {
+/* The dock waits until the visitor has moved, so the first viewport is never
+   masked: on a phone, where the bar sits in the thumb zone, and on a viewport too
+   short for the hero to end above it (a laptop 720 or 768 px tall). The class is
+   motion.js's; the gate sits behind .js-motion, so no-JS and reduced-motion keep
+   the dock on.
+
+   visibility is part of the hide, and travels in the transition so the fade still
+   plays: an opacity-0 link stays focusable, and Tab went into a Call link that was
+   not on screen. */
+@media (max-width: 720px), (max-height: 779.98px) {
     .contact-dock.hl-dock {
-        transition: opacity .3s cubic-bezier(.22, .8, .3, 1), transform .3s cubic-bezier(.22, .8, .3, 1);
+        transition: opacity .3s cubic-bezier(.22, .8, .3, 1), transform .3s cubic-bezier(.22, .8, .3, 1), visibility .3s;
     }
     .js-motion .contact-dock.hl-dock:not(.is-shown) {
         opacity: 0;
         transform: translateY(10px);
+        visibility: hidden;
         pointer-events: none;
     }
 }
@@ -1045,6 +1494,45 @@ main {
     text-overflow: clip;
 }
 
+/* The stack trail is the line that outgrows the log: the first study's 323px trail
+   was cut at every width up to 388px, and the longest (599px) on desktop too, in a
+   467px log at 1280. It wraps like the muted line above it. The command line joins
+   it for the same reason: at 320px the longest command fills its row to the pixel. */
+.hero__console .hl-window__line--info,
+.hero__console .hl-window__line--cmd {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+/* A wrapped line makes the run taller, and the kit's log could not simply hold
+   it: a fixed 15rem (18rem from 720px up), its lines anchored to the bottom and
+   overflow hidden, so the extra row pushed the top lines out through the top of
+   the box (the first line sat 26px above it at 360x640). The log now follows its
+   content and keeps the kit's heights as a floor: never shorter than before, as
+   tall as the lines need. The skills windows have worked this way all along
+   (.skills-tabs .hl-window__log). */
+.hero__console .hl-window__log {
+    height: auto;
+    min-height: 15rem;
+}
+
+@media (min-width: 720px) {
+    .hero__console .hl-window__log { min-height: 18rem; }
+}
+
+/* The kit appends each run's lines to the log and caps it at twelve; in its fixed
+   box the older runs were simply pushed out of the top. A box that follows its
+   content keeps every one of them: left to play by itself, the console grew the hero
+   from 656px to 1,024px at 1280x720 in its first 22 seconds, and to 2,356px at
+   360x640 once every study had been run, moving all that sits below it. So a line
+   leaves as the next four arrive — one run is four lines (CaseStudyConsole.RunLines)
+   — and the log holds the run being shown, as the saved page does. Where every run
+   fits the floor (viewports 700 to 959px and from 1280px up) the console then keeps
+   one height while it plays; narrower phones still follow the run on screen, since
+   their lines wrap to different heights. */
+.hero__console .hl-window__log > :nth-last-child(n + 5) { display: none; }
+
 /* The outcome sentence leads; the link into the study sits on its own line
    below it, left-aligned — a wrapped inline link crowded the sentence's tail. */
 .hero__console .hl-window__result {
@@ -1059,6 +1547,42 @@ main {
     margin-top: var(--hl-space-4);
     color: inherit;
 }
+
+/* ==========================================================================
+   Console type — the kit's window text, one step up
+   ==========================================================================
+   The kit sets a window's lines at 11.5px (--hl-type-term) and its title, status
+   line, chips and tab count at 11px (--hl-type-label). On the booted home page that
+   was 106 text nodes under 12px, the same number at 360 and at 1280, from the hero's
+   figure captions to the chip that runs a study. Nothing on the main pages is set
+   under 12px now: 12px for titles, labels and chips, 13px for the lines a visitor
+   reads as output. Unscoped like the hero and skills rules around it, because
+   prerender.py mirrors these windows into the static page without a scope attribute.
+
+    The style guide is left alone on purpose: it is a specimen sheet that shows the
+    tokens at their real sizes. So each rule names the windows it is for instead of the
+    kit's own class, which would have restyled every specimen. Its one console specimen
+    wears .hero__console to take the hero's look, so it takes this too.
+   ========================================================================== */
+
+.hero__console .hl-chip,
+.case .hl-chip { font-size: .75rem; }
+
+.hero__console .hl-window__title,
+.skills-tabs .hl-window__title,
+.study .hl-window__title,
+.notfound__window .hl-window__title,
+.testimonials__empty .hl-window__title { font-size: .75rem; }
+
+.hero__console .hl-window__status,
+.skills-tabs .hl-tabs__count { font-size: .75rem; }
+
+.hero__console .hl-window__line,
+.hero__console .hl-window__result,
+.skills-tabs .hl-window__line,
+.skills-tabs .hl-window__result,
+.notfound__window .hl-window__line,
+.testimonials__empty .hl-window__line { font-size: .8125rem; }
 
 /* ==========================================================================
    The tech-stack marquee — the fold line below the hero
@@ -1160,6 +1684,17 @@ main {
    owns the washes and the lit rule; the site owns the rhythm. */
 .study__compare { margin-top: var(--hl-space-40); }
 
+/* From 960px each box hugs its own text. The kit stretches both to the taller one,
+   and the problem side is always the shorter: at 1280 it carried 193px of empty coral
+   under its last line on the home card and 119px on a study page. The rule lives here,
+   not in a scoped sheet, because it has to reach all three compares on the site: the
+   home card (CaseStudyPanel), the study pages, whose compare carries no scope
+   attribute, and the style guide's specimen. It has to say start: deleting the kit's
+   stretch would change nothing, since a grid stretches its items by default. */
+@media (min-width: 960px) {
+    .hl-compare { align-items: start; }
+}
+
 .study__compare .hl-compare__from p + p { margin-top: .5rem; }
 
 /* Section blocks: a hairline separates each section, and there is more space
@@ -1170,6 +1705,11 @@ main {
     padding-top: var(--hl-space-24);
     border-top: 1px solid var(--hl-line);
 }
+
+/* The architecture block takes the page width instead of the 68ch measure: the
+   measure suits prose, and it left the two wide graphs panning inside a 732px box
+   on a 1280px desktop, where the page has 1,206px for them. */
+.study__block--wide { max-width: 100%; }
 
 .study__heading {
     margin-bottom: var(--hl-space-16);
@@ -1217,6 +1757,9 @@ main {
 
 .study__diagram-body .diagram__fallback { align-self: stretch; }
 
+/* The scroll cue spans the box like the box itself, under a diagram that pans. */
+.study__diagram-body .scroll-cue { align-self: stretch; }
+
 .study__writeup { margin-top: var(--hl-space-56); }
 
 /* Prev/next as the kit's cards (.hl-card carries surface, border, hover); the
@@ -1256,29 +1799,42 @@ main {
     It is the whole page for a visitor whose runtime never boots (data-saver, 2G,
     a script failure) and the first paint for everyone else, so it gets a
     readable document style instead of browser defaults.
+
+    Not /cv. Its saved copy is the booted page's own sheet (.cv-main, above), and
+    these rules would have restyled it: a 46rem column with 3rem of padding over the
+    8.5in sheet, sans-serif headings at document sizes in place of the serif ones, and
+    every list and paragraph re-margined and re-coloured. So each selector here
+    excludes .prerendered--cv, the class prerender.py gives that wrapper, and the
+    wrapper itself is stripped back to a plain box for it.
 */
-.prerendered {
+.prerendered:not(.prerendered--cv) {
     width: min(100% - 2.5rem, 46rem);
     margin: 0 auto;
     padding: 3rem 0 4rem;
 }
-.prerendered h1 { font-size: clamp(1.9rem, 1.4rem + 2.4vw, 2.8rem); font-weight: 650; letter-spacing: -0.03em; }
-.prerendered h2 { margin-top: 2.4rem; font-size: 1.35rem; font-weight: 600; }
-.prerendered h3 { margin-top: 1.3rem; font-size: 1.05rem; font-weight: 600; }
-.prerendered p,
-.prerendered ul,
-.prerendered dl { margin-top: .7rem; color: var(--hl-text-3); }
-.prerendered dt { margin-top: .5rem; font-size: .85rem; color: var(--hl-text-4); }
-.prerendered dd { margin: 0; color: var(--hl-text-1); }
+.prerendered:not(.prerendered--cv) h1 { font-size: clamp(1.9rem, 1.4rem + 2.4vw, 2.8rem); font-weight: 650; letter-spacing: -0.03em; }
+.prerendered:not(.prerendered--cv) h2 { margin-top: 2.4rem; font-size: 1.35rem; font-weight: 600; }
+.prerendered:not(.prerendered--cv) h3 { margin-top: 1.3rem; font-size: 1.05rem; font-weight: 600; }
+.prerendered:not(.prerendered--cv) p,
+.prerendered:not(.prerendered--cv) ul,
+.prerendered:not(.prerendered--cv) dl { margin-top: .7rem; color: var(--hl-text-3); }
+.prerendered:not(.prerendered--cv) dt { margin-top: .5rem; font-size: .85rem; color: var(--hl-text-4); }
+.prerendered:not(.prerendered--cv) dd { margin: 0; color: var(--hl-text-1); }
+
+/* The saved /cv: the sheet inside sets its own width, margins and padding. */
+.prerendered--cv {
+    width: auto;
+    padding: 0;
+}
 
 /* A console window inside the static document (the 404 router, the empty
    testimonials file) is terminal output, not document paragraphs: the p rules
    above would re-margin and re-colour the kit's line classes, so they are
    restated here at matching specificity. */
-.prerendered .hl-window p { margin: 0; }
-.prerendered .hl-window__line--cmd,
-.prerendered .hl-window__line--accent { color: var(--hl-accent); }
-.prerendered .hl-window__line--muted { color: var(--hl-text-4); }
+.prerendered:not(.prerendered--cv) .hl-window p { margin: 0; }
+.prerendered:not(.prerendered--cv) .hl-window__line--cmd,
+.prerendered:not(.prerendered--cv) .hl-window__line--accent { color: var(--hl-accent); }
+.prerendered:not(.prerendered--cv) .hl-window__line--muted { color: var(--hl-text-4); }
 
 /* ==========================================================================
    Reveal system — additive only. motion.js adds .js-motion and is the only
@@ -1415,8 +1971,10 @@ main {
     color: var(--hl-accent);
     text-decoration: none;
 }
+/* On hover it takes the plain link's colour, like every link that does not own one:
+   the bright mint it used to name here is the token that measures 3.45:1 on the page
+   in the light theme (a:hover, at the top, says why that one follows the theme). */
 .testimonial__source::after { content: " ↗"; }
-.testimonial__source:hover { color: var(--hl-accent-bright); }
 
 /* ==========================================================================
    404 — the router, as a console: the requested path, the failed match in the
@@ -1438,7 +1996,10 @@ main {
     color: var(--hl-accent);
     text-decoration: none;
 }
-.notfound__route a:hover { color: var(--hl-accent-bright); text-decoration: underline; }
+/* The hover colour is the plain link's (the a:hover rule at the top), not a literal
+   here: that rule is the one place that knows the light theme's brighter mint falls
+   under 4.5:1, and a colour written in this sheet would have brought it back. */
+.notfound__route a:hover { text-decoration: underline; }
 
 /* ==========================================================================
    /styleguide — the kit, shown with this site's own content. UNSCOPED like the
@@ -1721,24 +2282,36 @@ html.hl-motion .sg-kf--pop.is-anim { animation: hl-pop-in var(--hl-dur-4) var(--
 }
 
 /* ==========================================================================
-   Scroll margins — anchors clear the sticky band
+   Scroll margins — the air a section anchor leaves below the header. The header's
+   own height is html's scroll-padding-top; the two add up to where anchors have
+   always landed.
    ========================================================================== */
 
 .sheet[id], .case[id], .section[id] { scroll-margin-top: var(--scroll-margin); }
 
 @media (max-width: 720px) {
-    .sheet[id], .case[id], .section[id] { scroll-margin-top: calc(var(--site-header-h) + .5rem); }
+    .sheet[id], .case[id], .section[id] { scroll-margin-top: .5rem; }
 }
 
 /* The nav strip never silently clips a link: below 430px the labels tighten so
-   all of them — the CV pill last, the recruiter's destination — stay on screen. */
+   all of them — the CV pill last, the recruiter's destination — stay on screen.
+   Measured with the web fonts at 320px, where the strip is 288px wide: at 8px of
+   side padding the five labels need 303px, and 320px once Timeline reads
+   Experience. Six pixels brings that to 300px, which still runs past the strip up
+   to 333px; under 350px the padding is four pixels and the row is 280px. A sixth
+   link (Testimonials, 97px) does not fit at 320px at any of these sizes; the strip
+   scrolls to it. */
 @media (max-width: 430px) {
     .site-nav { gap: 0; }
     .site-nav a {
-        padding: 0 .5rem;
+        padding: 0 var(--hl-space-6);
         font-size: .86rem;
     }
     .site-nav .site-nav__cta { margin-left: .25rem; }
+}
+
+@media (max-width: 349.98px) {
+    .site-nav a { padding: 0 var(--hl-space-4); }
 }
 
 /* ==========================================================================
@@ -1752,9 +2325,15 @@ html.hl-motion .sg-kf--pop.is-anim { animation: hl-pop-in var(--hl-dur-4) var(--
         transform: none;
         transition: none;
     }
-    .js-motion .contact-dock:not(.is-shown) {
+    /* visibility too: the dock rule above hides with it, and a reader who switches
+       to reduced motion after the page loaded must get the dock back on screen, not
+       only into the layout tree. .hl-dock is in the selector for the same reason:
+       the rule has to outweigh the one it undoes, and that one has three classes
+       plus :not(). */
+    .js-motion .contact-dock.hl-dock:not(.is-shown) {
         opacity: 1;
         transform: none;
+        visibility: visible;
         pointer-events: auto;
     }
     body::before { animation: none; display: none; }
@@ -1775,7 +2354,10 @@ html.hl-motion .sg-kf--pop.is-anim { animation: hl-pop-in var(--hl-dur-4) var(--
     .back-to-top,
     .skip-link,
     .tech-marquee,
-    .cv-actions { display: none !important; }
+    .cv-actions,
+    /* The CV page's one .no-print element is that action row; the class is the
+       component's contract, so both of its copies drop out on either name. */
+    .cv-main .no-print { display: none !important; }
 
     body::before { display: none; }
 

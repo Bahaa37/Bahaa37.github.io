@@ -23,7 +23,7 @@
 
     <div class="hl-compare">
         <div class="hl-compare__from">
-            <h4 class="hl-h4">Problem</h4>
+            <h4 class="hl-h4">The problem</h4>
             <p class="hl-body">@Study.Problem</p>
         </div>
         <div class="hl-compare__to">
@@ -40,7 +40,7 @@
     @if (Study.Evidence.Count > 0)
     {
         <p class="evidence-line">
-            <span class="evidence-line__label">Verify</span>
+            <span class="evidence-line__label">Check it yourself</span>
             @foreach (var (link, i) in Study.Evidence.Select((link, i) => (link, i)))
             {
                 if (i > 0)

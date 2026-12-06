@@ -1,6 +1,19 @@
 ﻿<Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)"/>
-        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        @*
+            Focus lands on the page's main landmark, not its h1. The title sits after the
+            header and the crumbs in DOM order, so focusing it made the next Tab skip
+            both, and nothing on screen showed where focus was. main is the first
+            element of the new content: the next Tab starts where the page does.
+
+            Scoped to #app on purpose. While the runtime loads, boot.js keeps the
+            prerendered page in a sibling ahead of the hidden #app, and this component
+            fires on the first render too: with a bare "main" it focused the SAVED
+            page's landmark, taking the focus off whatever the reader had tabbed to.
+            An element inside a hidden subtree cannot be focused, so until the swap
+            this call changes nothing.
+        *@
+        <FocusOnNavigate RouteData="@routeData" Selector="#app main" />
     </Found>
 </Router>

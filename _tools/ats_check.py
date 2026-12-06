@@ -12,13 +12,14 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-DEFAULT_PDF = Path(__file__).resolve().parent.parent / "output" / "Bahaa-Aldeen-Mohamed-CV.pdf"
+DEFAULT_PDF = Path(__file__).resolve().parent.parent / "publish" / "wwwroot" / "Bahaa-Aldeen-Mohamed-CV.pdf"
 
-# Section headings that must survive extraction.
+# Section headings that must survive extraction, in the order the document prints them.
 REQUIRED_HEADINGS = [
     "PROFESSIONAL SUMMARY",
     "TECHNICAL SKILLS",
     "PROFESSIONAL EXPERIENCE",
+    "SIDE PROJECTS",
     "AWARDS AND RECOGNITION",
     "EDUCATION",
     "CERTIFICATIONS",
@@ -41,8 +42,59 @@ REQUIRED_FACTS = [
     # out of the separate metric field so a scanner hits it inside the sentence).
     "5-7 working days to a maximum of 3",
     "9 countries",
+    # From here down: the CV source's own text, one line per bullet, in the order the
+    # PDF prints it. Each is the figure the bullet carries or the way the bullet opens,
+    # as the PDF prints it, so a bullet that drops out of the print fails the build.
+    # The PDF once carried only part of the source's bullets and no side projects at
+    # all. "Healthcare" is pinned from the summary, the only place the source has it.
+    # The two Andalusia bullets the site has and the source lacks carry no pin.
+    # Summary, then Andalusia Business Solutions:
+    "backend systems for healthcare and payments",
+    "supply chain module",
+    "Hospital management information system used in Egypt and Saudi Arabia",
+    "51 audited regression cycles",
+    "Wrote the project template and rules",
+    "more than 24 workflows",
+    "Documented the orchestrator API with OpenAPI",
+    "70 EF6 migrations",
+    "Shipped the clinical drug form features on the release line",
+    "Converted 802 methods to async",
+    "verified 179 endpoints",
+    "1,200 requests at 535 requests per second",
+    "about 7,300 goods receipts",
+    "RabbitMQ message-flow monitor in two days",
+    "drug track-and-trace integration",
+    "database change requests",
+    "autonomous AI agent on Microsoft Copilot Studio",
+    "AI workshop for 23 HR staff from 8 teams",
+    "Top contributor among 29 to the engineering wiki: 175 pages",
+    # PS Digital, 2024 to 2025:
+    "an 18-month, single-owner migration",
+    "the Thawani gateway",
+    "15 findings",
+    "role for 45 days during an unplanned absence",
+    "Upgraded enterprise projects to current C#",
+    "Integrated payment providers, email and SMS gateways",
+    # MEEM Development:
+    "covering five cities, and set up the project structure for a team of 5",
+    "Helped select a modular monolith over microservices",
+    "Produced the architecture and workflow diagrams the team built from",
+    # PS Digital, 2023 to 2024:
+    "Promoted twice in the first year",
+    "from Web Forms to MVC",
+    "Replaced Entity Framework with Dapper on the slowest paths",
+    "Supported the move to Azure, shifting data processing and storage",
+    # Side projects and awards:
+    "Multi-tenant SaaS for real-estate brokerages",
+    "Windoor Wizard Builder. SaaS for UPVC window and door workshops",
+    "Award for engineering time and cost savings",
+    "Subject Matter Expert recognition",
 ]
 
+# Two pages is the target. Until the owner settles whether the CV may run to three, a
+# longer document warns and does not fail: with every bullet of the CV source the print
+# is three pages at a readable size (PrintCv.razor.css), and dropping bullets to reach
+# two is his decision, not the build's.
 MAX_PAGES = 2
 
 

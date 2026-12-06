@@ -1,5 +1,6 @@
 using Cv.Application;
 using Cv.Domain;
+using System.Text.RegularExpressions;
 
 namespace Cv.Tests;
 
@@ -14,6 +15,11 @@ namespace Cv.Tests;
 public class RealCvDocumentTests
 {
     private static readonly YearMonth AsOf = YearMonth.Parse("2026-09");
+
+    // "architect" or "architects" as whole words, in any capitalization. Culture-invariant
+    // so the verdict does not depend on the machine's regional settings.
+    private static readonly Regex ArchitectAsAWholeWord =
+        new(@"\barchitects?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static string CvJsonPath()
     {
@@ -170,6 +176,33 @@ public class RealCvDocumentTests
     }
 
     [Fact]
+    public void TheProfileTitleIsSeniorDotNetEngineer()
+    {
+        // The owner's decision of 2026-11-30 (AGENTS.md, "Deliberate decisions"): the
+        // title is Senior .NET Engineer. Nothing else in the suite looked at the field,
+        // so a retyped title would have reached every page without a red test.
+        Assert.StartsWith("Senior .NET Engineer", LoadDocument().Profile.Title);
+    }
+
+    [Fact]
+    public void NeitherTheTitleNorTheSummaryNamesTheArchitectRole()
+    {
+        // The other half of that decision: "architect" is never named as a role, a level
+        // or a target. The match is a whole word on purpose. Describing architecture work
+        // stays allowed, and the summary ends "I write the architecture down before I
+        // build it.", so a plain substring search fails on honest data.
+        var document = LoadDocument();
+
+        Assert.False(
+            ArchitectAsAWholeWord.IsMatch(document.Profile.Title),
+            "profile.title names the architect role: " +
+            ArchitectAsAWholeWord.Match(document.Profile.Title).Value);
+        Assert.False(
+            ArchitectAsAWholeWord.IsMatch(document.Summary),
+            "summary names the architect role: " + ArchitectAsAWholeWord.Match(document.Summary).Value);
+    }
+
+    [Fact]
     public void TheSkillsListStaysShortEnoughToReadAsASpecialism()
     {
         // Ten flat categories read as a developer's inventory; a handful reads as a
@@ -197,11 +230,28 @@ public class RealCvDocumentTests
     }
 
     [Fact]
+    public void TheSkillsKeepTheNamesTheAliasesAreKeyedOn()
+    {
+        // SkillEvidence.cs looks a skill's aliases up by the skill's own name, and
+        // prerender.py ports that table line for line. Rename one of these skills in
+        // cv.json and its alias is left behind: the lookup misses, and the evidence that
+        // came through the alias is gone from the booted and the prerendered page alike.
+        var skills = LoadDocument().SkillGroups.SelectMany(g => g.Skills).ToList();
+
+        Assert.Contains("Entity Framework Core", skills);
+        Assert.Contains("Microsoft SQL Server", skills);
+        Assert.Contains(".NET 9 / .NET 10", skills);
+    }
+
+    [Fact]
     public void EveryCaseStudyHasATitleThatSurvivesASearchResult()
     {
-        // Google cuts a result title at roughly sixty characters, and the site appends
-        // " — Bahaa Aldeen Mohamed" to every case study title. The name is the part that
-        // must survive, so the written short title has to leave room for it.
+        // Google cuts a result title at roughly sixty characters, and the saved page
+        // appends " — Bahaa Aldeen Mohamed" to every case study title. The name is the part
+        // that must survive, so the written short title has to leave room for it. The
+        // saved title is the shortTitle plus the name, falling back to the full title
+        // only when no shortTitle exists (prerender.py, build_routes), which is the same
+        // choice DisplayTitle makes here.
         const int suffix = 23;
 
         foreach (var study in LoadDocument().CaseStudies)

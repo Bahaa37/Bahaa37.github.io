@@ -129,6 +129,10 @@ function watchThemeOnce() {
 }
 
 async function draw(element, id, definition) {
+    // The mark behind the "scroll sideways" line: cleared before every draw, so a
+    // redraw (a theme change) never keeps a verdict the new size contradicts.
+    delete element.dataset.overflow;
+
     const mermaid = await loadScriptOnce();
 
     mermaid.initialize({
@@ -155,14 +159,19 @@ async function draw(element, id, definition) {
         rendered.style.height = 'auto';
         // A diagram wider than its card renders at natural size and pans inside the
         // canvas's .scroll-x instead of shrinking to fit — the payment graph squeezed
-        // into a ~700px card was drawing its labels near 8px. Only diagrams that fit
-        // stay shrink-to-fit, so the page itself never scrolls sideways.
+        // into a ~700px card was drawing its labels near 8px. That pan is invisible
+        // without a cue, so the box is marked and the site's stylesheet shows a line
+        // under a marked box (ArchitectureDiagram.razor prints it).
         const natural = rendered.viewBox?.baseVal?.width ?? 0;
         if (natural > element.clientWidth) {
             rendered.style.maxWidth = 'none';
             rendered.style.width = `${Math.ceil(natural)}px`;
+            element.dataset.overflow = '1';
         } else {
-            rendered.style.maxWidth = '100%';
+            // A diagram that fits shrinks with its box but never grows past its own
+            // width. With a bare 100% it stretched to fill the box: a 359px graph was
+            // drawn at twice its size on desktop.
+            rendered.style.maxWidth = `${Math.ceil(natural)}px`;
         }
     }
 

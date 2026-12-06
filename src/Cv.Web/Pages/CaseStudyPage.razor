@@ -16,7 +16,12 @@
     segment ahead of a parameter, so the hand-written long form wins where it exists.
 *@
 
-<PageTitle>@(study?.DisplayTitle ?? "Case study") — Bahaa Aldeen Mohamed</PageTitle>
+@* Rendered only once the document is loaded: until then the tab keeps the title the
+   prerendered page carries, instead of flashing "Case study" and swapping it. *@
+@if (document is not null)
+{
+    <PageTitle>@(study?.DisplayTitle ?? "Case study") - Bahaa Aldeen Mohamed</PageTitle>
+}
 
 @if (document is null)
 {
@@ -146,7 +151,10 @@ else
 
             @if (study.HasDiagram)
             {
-                <section class="study__block">
+                @* The one block wider than the text measure (app.css,
+                   .study__block--wide): a diagram gets its box's width, and 68ch left
+                   the two wide graphs panning inside a 732px window on a desktop. *@
+                <section class="study__block study__block--wide">
                     <h2 class="study__heading">Architecture</h2>
                     @*
                         The diagram rides in a console window titled by its source file —

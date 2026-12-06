@@ -2,7 +2,12 @@
 @using Cv.Web.Components.Showcase
 @inject CvDataService CvData
 
-<PageTitle>@(document?.Profile.Name ?? "Portfolio") — @(document?.Profile.Title ?? "Software Engineer")</PageTitle>
+@* Rendered only once the document is loaded: until then the tab keeps the title the
+   prerendered page carries, instead of flashing the placeholder below and swapping it. *@
+@if (document is not null)
+{
+    <PageTitle>@HomeTitle(document.Profile.Name, document.Profile.Title)</PageTitle>
+}
 
 @if (document is null)
 {
@@ -23,8 +28,10 @@ else
         kit clones the row for the loop and pauses it on hover or reduced motion;
         without JS it is a plain (clipped, masked) row.
     *@
-    <div class="hl-marquee tech-marquee" data-hl-marquee data-hl-speed="40"
-         aria-label="Technologies used across the case studies">
+    @* role="region" is what makes aria-label allowed here: a plain div cannot be
+       named. prerender.py's _tech_marquee renders the same element; change both. *@
+    <div class="hl-marquee tech-marquee" data-hl-marquee data-hl-speed="40" role="region"
+         aria-label="What the case studies used">
         <ul class="hl-marquee__track">
             @foreach (var technology in techUnion)
             {
@@ -65,11 +72,6 @@ else
             }
             <header class="section__head" data-hl-reveal>
                 <h2 class="hl-h2"><span class="hl-dim">Selected work,</span> in depth</h2>
-                @* The count is the data's, so adding a study never leaves this line stale. *@
-                <p class="hl-lead">
-                    @orderedStudies.Count engagements, told as the decisions behind them — the
-                    flagship in full, the rest one line each, every row opening its own page.
-                </p>
             </header>
 
             @if (featuredStudy is not null)
@@ -155,8 +157,7 @@ else
             <header class="section__head" data-hl-reveal>
                 <h2 class="hl-h2"><span class="hl-dim">Open to</span> senior .NET engineer roles</h2>
                 <p class="hl-lead">
-                    Email is the quickest way to reach me. The CV carries the same content,
-                    formatted for printing and for applicant tracking systems.
+                    Email is the quickest way to reach me.
                 </p>
             </header>
             <div class="contact__actions" data-hl-reveal>
@@ -217,7 +218,7 @@ else
                                 @* Joined as an explicit string: Razor strips the
                                    whitespace-only seams around expressions, which
                                    is how "(UTC+2)— Full overlap" lost its space. *@
-                                <span class="contact__overlap">@($" — {document.Profile.WorkingOverlap}")</span>
+                                <span class="contact__overlap">@($" - {document.Profile.WorkingOverlap}")</span>
                             }
                         </dd>
                     </div>
@@ -249,6 +250,10 @@ else
 }
 
 @code {
+    // Search results cut a title at roughly sixty characters, and prerender.py's build
+    // gate fails any route title past this limit.
+    private const int TitleMaxChars = 70;
+
     [Inject]
     private IJSRuntime JS { get; set; } = default!;
 
@@ -259,6 +264,32 @@ else
     private List<string> techUnion = [];
     private string experiencePhrase = string.Empty;
     private IJSObjectReference? motion;
+
+    // The tab title, by the rule prerender.py's home_title applies to the saved page: the
+    // two must give one string, or the tab changes the moment the runtime boots. The
+    // profile title's dash becomes a middle dot, because the dash is the separator
+    // between the name and the title. While the string runs past the limit its last
+    // segment goes, first at " & ", then at the dot.
+    private static string HomeTitle(string name, string title)
+    {
+        var full = $"{name} - {title.Replace('—', '·')}";
+
+        while (full.Length > TitleMaxChars)
+        {
+            var cut = Math.Max(
+                full.LastIndexOf(" & ", StringComparison.Ordinal),
+                full.LastIndexOf(" · ", StringComparison.Ordinal));
+
+            if (cut < 0)
+            {
+                break;
+            }
+
+            full = full[..cut];
+        }
+
+        return full;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

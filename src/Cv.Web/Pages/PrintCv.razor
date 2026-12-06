@@ -11,8 +11,6 @@
     the showcase page instead — see the design spec, section 4.
 *@
 
-<PageTitle>@(document?.Profile.Name ?? "CV")</PageTitle>
-
 @if (document is null)
 {
     <p class="loading">Loading…</p>
@@ -20,168 +18,213 @@
 else
 {
     @*
-        Two routes to a file, because they serve different people. The download hands a
-        recruiter something they can drag straight into an applicant tracking system; the
-        print button is for anyone who wants the current page exactly as rendered. The
-        print dialog alone was never a download — it produced nothing to attach.
-
-        The pills are the kit's; the document below stays deliberately plain, and the
-        row is .no-print so none of this chrome reaches paper.
+        Only once the document is here, and word for word the title prerender.py
+        writes for /cv. A fallback rendered during the fetch ("CV") took the saved
+        title off the tab for a moment, and the booted page used to settle on a
+        different one.
     *@
-    <div class="cv-actions no-print">
-        @* target keeps this out of Blazor's router — see the note in Home.razor. *@
-        <a class="hl-btn hl-btn--primary hl-btn--sm cv-download" href="/Bahaa-Aldeen-Mohamed-CV.pdf"
-           target="_blank" rel="noopener" download>Download CV (PDF)</a>
-        <button type="button" class="hl-btn hl-btn--ghost hl-btn--sm" @onclick="PrintAsync">Print this page</button>
-        <span>Choose "Save as PDF" in the dialog to get a PDF. Margins: default. Background graphics: off.</span>
-    </div>
+    <PageTitle>@($"{document.Profile.Name} - CV")</PageTitle>
 
-    <article class="cv">
+    @*
+        EmptyLayout wraps this page in nothing, so the main landmark is declared
+        here: without it the booted page had no landmark at all, and axe reported
+        every part of it as content outside one. tabindex="-1" gives FocusOnNavigate
+        (App.razor) its target, as on every other page. .cv-main lifts the fixed
+        header's top padding that app.css gives every other main, since this page
+        has no header. None of this reaches paper: the landmark is structure, not
+        ink, and the action row below is .no-print.
+    *@
+    <main id="main" class="cv-main" tabindex="-1">
 
-        <header class="cv-header">
-            <h1>@document.Profile.Name</h1>
-            <p class="cv-title">@document.Profile.Title</p>
-            <p class="cv-contact">
-                @document.Profile.Location
-                <span class="sep">|</span>
-                <a href="@document.Profile.PhoneHref">@document.Profile.Phone</a>
-                <span class="sep">|</span>
-                <a href="mailto:@document.Profile.Email">@document.Profile.Email</a>
-                @if (!string.IsNullOrWhiteSpace(document.Profile.LinkedIn))
-                {
-                    <span class="sep">|</span>
-                    <a href="@document.Profile.LinkedIn">@StripScheme(document.Profile.LinkedIn)</a>
-                }
-                @if (!string.IsNullOrWhiteSpace(document.Profile.GitHub))
-                {
-                    <span class="sep">|</span>
-                    <a href="@document.Profile.GitHub">@StripScheme(document.Profile.GitHub)</a>
-                }
-                @if (!string.IsNullOrWhiteSpace(document.Profile.Website))
-                {
-                    <span class="sep">|</span>
-                    <a class="cv-portfolio" href="@document.Profile.Website">@StripScheme(document.Profile.Website)</a>
-                }
-            </p>
+        @*
+            Two routes to a file, because they serve different people. The download hands a
+            recruiter something they can drag straight into an applicant tracking system; the
+            print button is for anyone who wants the current page exactly as rendered. The
+            print dialog alone was never a download — it produced nothing to attach.
+
+            The pills are the kit's; the document below stays deliberately plain, and the
+            row is .no-print so none of this chrome reaches paper.
+        *@
+        <div class="cv-actions no-print">
+            @* target keeps this out of Blazor's router — see the note in Home.razor. *@
+            <a class="hl-btn hl-btn--primary hl-btn--sm cv-download" href="/Bahaa-Aldeen-Mohamed-CV.pdf"
+               target="_blank" rel="noopener" download>Download CV (PDF)</a>
+            <button type="button" class="hl-btn hl-btn--ghost hl-btn--sm" @onclick="PrintAsync">Print this page</button>
             @*
-                Plain text on one line, no table and no icons: an ATS reads this as a
-                continuation of the contact block, which is exactly where a screener
-                looks for it.
+                The way back. This page carries none of the site's chrome, so without
+                it the portfolio was reachable only through a bare address in the
+                document, with nothing that said where it leads.
             *@
-            @if (AvailabilityLine(document.Profile) is { Length: > 0 } availability)
-            {
-                <p class="cv-availability">@availability</p>
-            }
-        </header>
+            <a class="hl-btn hl-btn--ghost hl-btn--sm" href="/">Back to the portfolio</a>
+            <span>Choose "Save as PDF" in the dialog to get a PDF. Margins: default. Background graphics: off.</span>
+        </div>
 
-        <section>
-            @*
-                The long summary, not the short one. The showcase page is skimmed and gets
-                the brief version; this document is parsed in full by an ATS and read by
-                someone who has already chosen to open it.
-            *@
-            <h2>Professional Summary</h2>
-            <p>@(document.SummaryExtended ?? document.Summary)</p>
-        </section>
+        <article class="cv">
 
-        <section>
-            <h2>Technical Skills</h2>
-            @foreach (var group in document.SkillGroups)
-            {
-                <p class="skill-line">
-                    <strong>@group.Category:</strong> @string.Join(", ", group.Skills)
+            <header class="cv-header">
+                <h1>@document.Profile.Name</h1>
+                <p class="cv-title">@document.Profile.Title</p>
+                <p class="cv-contact">
+                    @document.Profile.Location
+                    <span class="sep">|</span>
+                    <a href="@document.Profile.PhoneHref">@document.Profile.Phone</a>
+                    <span class="sep">|</span>
+                    <a href="mailto:@document.Profile.Email">@document.Profile.Email</a>
+                    @if (!string.IsNullOrWhiteSpace(document.Profile.LinkedIn))
+                    {
+                        <span class="sep">|</span>
+                        <a href="@document.Profile.LinkedIn">@StripScheme(document.Profile.LinkedIn)</a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(document.Profile.GitHub))
+                    {
+                        <span class="sep">|</span>
+                        <a href="@document.Profile.GitHub">@StripScheme(document.Profile.GitHub)</a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(document.Profile.Website))
+                    {
+                        <span class="sep">|</span>
+                        <a class="cv-portfolio" href="@document.Profile.Website">@StripScheme(document.Profile.Website)</a>
+                    }
                 </p>
-            }
-        </section>
+                @*
+                    Plain text on one line, no table and no icons: an ATS reads this as a
+                    continuation of the contact block, which is exactly where a screener
+                    looks for it.
+                *@
+                @if (AvailabilityLine(document.Profile) is { Length: > 0 } availability)
+                {
+                    <p class="cv-availability">@availability</p>
+                }
+            </header>
 
-        <section>
-            <h2>Professional Experience</h2>
-            @foreach (var role in CareerSummary.InReverseChronologicalOrder(document.Experience))
-            {
-                <div class="role">
-                    <h3>@role.Role<span class="sep"> | </span>@role.Company</h3>
-                    <p class="role-meta">
-                        @role.Period.ToDisplayString()@(role.Location is null ? "" : $" | {role.Location}")
+            <section>
+                @*
+                    The long summary, not the short one. The showcase page is skimmed and gets
+                    the brief version; this document is parsed in full by an ATS and read by
+                    someone who has already chosen to open it.
+                *@
+                <h2>Professional Summary</h2>
+                <p>@(document.SummaryExtended ?? document.Summary)</p>
+            </section>
+
+            <section>
+                <h2>Technical Skills</h2>
+                @foreach (var group in document.SkillGroups)
+                {
+                    <p class="skill-line">
+                        <strong>@group.Category:</strong> @string.Join(", ", group.Skills)
                     </p>
+                }
+            </section>
+
+            <section>
+                <h2>Professional Experience</h2>
+                @foreach (var role in CareerSummary.InReverseChronologicalOrder(document.Experience))
+                {
+                    <div class="role">
+                        <h3>@role.Role<span class="sep"> | </span>@role.Company</h3>
+                        <p class="role-meta">
+                            @role.Period.ToDisplayString()@(role.Location is null ? "" : $" | {role.Location}")
+                        </p>
+                        <ul>
+                            @foreach (var highlight in role.Highlights.Where(h => h.IsFeatured))
+                            {
+                                <li>
+                                    @highlight.Text
+                                    @if (highlight.HasMetric)
+                                    {
+                                        <strong> (@highlight.Metric)</strong>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </section>
+
+            @*
+                Only when the data carries any: the section is not a placeholder, and a
+                printed CV with an empty heading is worse than one without the section.
+            *@
+            @if (document.SideProjects is { Count: > 0 })
+            {
+                <section>
+                    <h2>Side Projects</h2>
                     <ul>
-                        @foreach (var highlight in role.Highlights.Where(h => h.IsFeatured))
+                        @foreach (var project in document.SideProjects)
                         {
                             <li>
-                                @highlight.Text
-                                @if (highlight.HasMetric)
-                                {
-                                    <strong> (@highlight.Metric)</strong>
-                                }
+                                <strong>@project.Title</strong>. @project.Summary
                             </li>
                         }
                     </ul>
-                </div>
+                </section>
             }
-        </section>
 
-        @if (document.Awards.Count > 0)
-        {
+            @if (document.Awards.Count > 0)
+            {
+                <section>
+                    <h2>Awards and Recognition</h2>
+                    <ul>
+                        @foreach (var award in document.Awards)
+                        {
+                            <li>
+                                <strong>@award.Title</strong> - @award.Issuer.
+                                @award.Description
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+
             <section>
-                <h2>Awards and Recognition</h2>
+                <h2>Education</h2>
+                @foreach (var entry in document.Education.OrderByDescending(e => e.Period.Start))
+                {
+                    <div class="role">
+                        <h3>@entry.Credential<span class="sep"> | </span>@entry.Institution</h3>
+                        <p class="role-meta">@entry.Period.ToDisplayString()</p>
+                        @if (entry.Details.Count > 0)
+                        {
+                            <ul>
+                                @foreach (var detail in entry.Details)
+                                {
+                                    <li>@detail</li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                }
+            </section>
+
+            <section>
+                <h2>Certifications</h2>
                 <ul>
-                    @foreach (var award in document.Awards)
+                    @foreach (var certification in document.Certifications.Where(c => c.IsFeatured))
                     {
                         <li>
-                            <strong>@award.Title</strong> — @award.Issuer.
-                            @award.Description
+                            @certification.Name - @certification.Issuer@(certification.Awarded is { } awarded ? $" ({awarded.ToDisplayString()})" : "")
                         </li>
                     }
                 </ul>
-            </section>
-        }
-
-        <section>
-            <h2>Education</h2>
-            @foreach (var entry in document.Education.OrderByDescending(e => e.Period.Start))
-            {
-                <div class="role">
-                    <h3>@entry.Credential<span class="sep"> | </span>@entry.Institution</h3>
-                    <p class="role-meta">@entry.Period.ToDisplayString()</p>
-                    @if (entry.Details.Count > 0)
-                    {
-                        <ul>
-                            @foreach (var detail in entry.Details)
-                            {
-                                <li>@detail</li>
-                            }
-                        </ul>
-                    }
-                </div>
-            }
-        </section>
-
-        <section>
-            <h2>Certifications</h2>
-            <ul>
-                @foreach (var certification in document.Certifications.Where(c => c.IsFeatured))
+                @if (remainingCertifications > 0)
                 {
-                    <li>
-                        @certification.Name — @certification.Issuer@(certification.Awarded is { } awarded ? $" ({awarded.ToDisplayString()})" : "")
-                    </li>
+                    <p class="cert-note">
+                        @remainingCertifications more certifications, plus in-depth case studies, on the home page at
+                        @if (!string.IsNullOrWhiteSpace(document.Profile.Website))
+                        {
+                            <a href="@document.Profile.Website">@StripScheme(document.Profile.Website)</a>
+                        }
+                        else
+                        {
+                            <span>the online portfolio</span>
+                        }.
+                    </p>
                 }
-            </ul>
-            @if (remainingCertifications > 0)
-            {
-                <p class="cert-note">
-                    @remainingCertifications more certifications, plus in-depth case studies, at
-                    @if (!string.IsNullOrWhiteSpace(document.Profile.Website))
-                    {
-                        <a href="@document.Profile.Website">@StripScheme(document.Profile.Website)</a>
-                    }
-                    else
-                    {
-                        <span>the online portfolio</span>
-                    }.
-                </p>
-            }
-        </section>
+            </section>
 
-    </article>
+        </article>
+    </main>
 }
 
 @code {

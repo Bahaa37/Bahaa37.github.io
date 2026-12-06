@@ -43,6 +43,17 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BASE_URL = "https://bahaa37.github.io"
 
 
+def route_address(base_url: str, path: str) -> str:
+    """A route's address, with the trailing slash every route except the root ends in.
+
+    GitHub Pages answers the slash-less form ("https://bahaa37.github.io/cv") with a 301
+    to the slashed one, so only the slashed form is an address a page is served at. The
+    canonical, og:url, sitemap.xml, llms.txt and the JSON-LD breadcrumbs all take theirs
+    from here.
+    """
+    return f"{base_url}/{path}/" if path else f"{base_url}/"
+
+
 @dataclass
 class Route:
     """One crawlable URL and everything that distinguishes it from the others."""
@@ -53,14 +64,24 @@ class Route:
     body: str = ""
     json_ld: list[dict] = field(default_factory=list)
     # Full-bleed markup injected ahead of the measured .prerendered document —
-    # the home route's hero and marquee, which must escape the 46rem column.
+    # the home route's hero and marquee, which must escape the 46rem column. The
+    # home route also puts one .prerendered block of its own in here where the
+    # page's order needs a measured block before the body (home_pre_body).
     pre_body: str = ""
     # Excluded from sitemap.xml and marked noindex. Used for 404.
     indexable: bool = True
+    # The page's Open Graph type: the home page's "profile", a case study's "article",
+    # and otherwise "website".
+    og_type: str = "website"
+    # Whether the page renders with MainLayout.razor's chrome. False for the printable
+    # CV, whose page uses EmptyLayout: its saved copy carries no site header, contact
+    # dock or footer either, so the boot swap takes none of them away.
+    site_chrome: bool = True
 
     @property
     def url(self) -> str:
-        return f"{{base}}/{self.path}" if self.path else "{base}/"
+        # Still a template: render(), the sitemap and llms.txt fill in {base}.
+        return route_address("{base}", self.path)
 
 
 # --------------------------------------------------------------------------------------
@@ -86,10 +107,6 @@ def month_name(year_month: str | None) -> str:
 
 def period_text(period: dict) -> str:
     return f"{month_name(period.get('start'))} – {month_name(period.get('end'))}"
-
-
-def bullets(items: list[str]) -> str:
-    return "".join(f"<li>{e(item)}</li>" for item in items)
 
 
 # --------------------------------------------------------------------------------------
@@ -152,16 +169,15 @@ def testimonial_figure(testimonial: dict) -> str:
 def testimonials_body(testimonials: list[dict], cv: dict) -> str:
     if not testimonials:
         email = cv["profile"]["email"]
-        # The empty state mirrors TestimonialsPage.razor: the honest words, plus
+        # The empty state mirrors TestimonialsPage.razor: the invitation, plus
         # the data file as a console — one line, an empty array. Change both.
         return f"""
       <section class="sheet"><div class="shell">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a>
         <span aria-hidden="true">/</span><a href="/testimonials">Testimonials</a></nav>
       <h1 class="sheet__title">No recommendations yet</h1>
-      <p class="sheet__lede">Recommendations from people I have worked with appear here
-         as they are written. If we have worked together and you would like to add one,
-         <a href="mailto:{e(email)}">get in touch</a> — yours will be the first.</p>
+      <p class="sheet__lede">If we have worked together and you would like to add one,
+         <a href="mailto:{e(email)}">get in touch</a> - yours will be the first.</p>
       <div class="hl-window testimonials__empty">
       <div class="hl-window__bar">
       <div class="hl-window__dots"><i></i><i></i><i></i></div>
@@ -201,6 +217,12 @@ def _ordered_studies(cv: dict) -> list[dict]:
 
 def _study_url(study: dict) -> str:
     return study.get("writeupUrl") or f"/work/{study['slug']}"
+
+
+def _organisation(study: dict) -> str:
+    """CaseStudy.Organisation ?? "Personal project": only a missing value is replaced."""
+    organisation = study.get("organisation")
+    return "Personal project" if organisation is None else organisation
 
 
 def _first_sentence(summary: str) -> str:
@@ -256,7 +278,7 @@ def _hero_figures(cv: dict) -> list[tuple[str, int]]:
 
     return [
         (f"countries on one payment API, {gateways} gateways behind it", markets),
-        ("days per upgrade cycle, down from 5–7, after the AI-guided workflow", upgrade_days),
+        ("working days per upgrade cycle at most, down from 5-7", upgrade_days),
         ("architecture decision records behind my multi-tenant SaaS", decision_records),
         ("company awards, for that workflow and for AI training", awards),
     ]
@@ -276,12 +298,17 @@ def _hero_console(studies: list[dict]) -> str:
     if not studies:
         return ""
 
-    # Chip labels are the studies' slugs (Hero.razor's grammar): the command the
-    # console's own "open {slug}" line runs. The human title rides in the attributes.
+    # Chip labels are the studies' short titles, as in Hero.razor. data-hl-run stays the
+    # slug, the command the console's own "open {slug}" line runs. The title rides in the
+    # attributes too.
+    # A button, as in Hero.razor: the chip runs a study and navigates nowhere, and the
+    # kit writes aria-pressed on the active one, which a link may not carry. So a chip
+    # is no longer a way into a study; on the saved page those are the log's own
+    # result link and the Selected work index, which links every study.
     chips = "".join(
-        f'<a class="hl-chip" href="{e(_study_url(s))}" data-hl-run="{e(s["slug"])}"'
-        f' title="{e(s.get("shortTitle") or s["title"])}" aria-label="Run: {e(s.get("shortTitle") or s["title"])}">'
-        f'<span class="hl-chip__label">{e(s["slug"])}</span></a>'
+        f'<button class="hl-chip" type="button" data-hl-run="{e(s["slug"])}"'
+        f' title="{e(s.get("shortTitle") or s["title"])}" aria-label="Preview: {e(s.get("shortTitle") or s["title"])}">'
+        f'<span class="hl-chip__label">{e(s.get("shortTitle") or s["title"])}</span></button>'
         for s in studies
     )
     templates = "".join(
@@ -295,10 +322,10 @@ def _hero_console(studies: list[dict]) -> str:
         'style="--hl-enter-delay:350ms" data-hl-console data-hl-interval="6000">'
         '<div class="hl-window__bar">'
         '<div class="hl-window__dots"><i></i><i></i><i></i></div>'
-        '<span class="hl-window__title">bahaa · case-studies.run</span></div>'
+        '<span class="hl-window__title">bahaa · case studies</span></div>'
         f'<div class="hl-window__log" aria-live="off">{_console_run_lines(studies[0])}</div>'
         '<div class="hl-window__status">'
-        '<span class="hl-dot" aria-hidden="true"></span><span>Tap a study to run it</span></div>'
+        '<span class="hl-dot" aria-hidden="true"></span><span>Choose a study to preview it</span></div>'
         f'<div class="hl-window__chips">{chips}</div>'
         f"{templates}</div>"
     )
@@ -312,9 +339,11 @@ def _tech_marquee(studies: list[dict]) -> str:
                 union.append(tech)
 
     items = "".join(f'<li class="tech-marquee__item">{e(tech)}</li>' for tech in union)
+    # role="region" is what makes aria-label allowed here: a plain div cannot be named.
+    # Home.razor renders the same element; change both.
     return (
-        '<div class="hl-marquee tech-marquee" data-hl-marquee data-hl-speed="40" '
-        'aria-label="Technologies used across the case studies">'
+        '<div class="hl-marquee tech-marquee" data-hl-marquee data-hl-speed="40" role="region" '
+        'aria-label="What the case studies used">'
         f'<ul class="hl-marquee__track">{items}</ul></div>'
     )
 
@@ -324,18 +353,29 @@ def _tech_marquee(studies: list[dict]) -> str:
 # --------------------------------------------------------------------------------------
 # The static markup mirror of SkillMatrix.razor: the kit's autoplaying tabs, built from
 # the same evidence SkillEvidence.cs computes for the booted page. The matcher below is
-# a line-for-line port of that C# (word-boundary text match, tag containment, the alias
-# table) — CHANGE BOTH. A drift shows different evidence in the static copy than after
-# boot, which is exactly the kind of silent divergence this file exists to prevent.
+# a line-for-line port of that C# (word-boundary text match, the rejected-alternative
+# rule, tag containment, the alias table, and ForRole for the timeline's stack lines) —
+# CHANGE BOTH. A drift shows different evidence in the static copy than after boot,
+# which is exactly the kind of silent divergence this file exists to prevent.
 #
 # Why the tabs are mirrored at all: the kit's engine (hairline.js) runs without Blazor,
 # so a data-saver or 2G visitor who never downloads the runtime still gets the whole
-# section — tab strip, autoplay, ring. Without script, every panel renders stacked and
-# the whole matrix reads top to bottom.
+# section, tab strip included. Without script, every panel renders stacked and the
+# whole matrix reads top to bottom.
+#
+# The tabs never change on their own, here as in SkillMatrix.razor and StyleGuide.razor.
+# The kit always starts a cycle, and a missing or zero interval falls back to 7 s, so
+# data-hl-autoplay is one day (86,400,000 ms): no visit sees an automatic change. With
+# nothing to pause, the kit's ring button is not mirrored either; the count stays.
 
+# SkillEvidence.cs's Aliases, entry for entry. An alias is an exact synonym of its skill
+# ("EF Core" for "Entity Framework Core"), so the record's own wording cites the skill it
+# names; it may never widen a match the record does not support. "Entity Framework" was
+# one for "Entity Framework Core" and was removed for that reason: the record says Entity
+# Framework about the role where Dapper replaced it.
 _SKILL_ALIASES: dict[str, list[str]] = {
     "ASP.NET MVC": ["MVC"],
-    "Entity Framework Core": ["Entity Framework"],
+    "Entity Framework Core": ["EF Core"],
     "AI-guided development workflows": ["AI skills"],
     "Autonomous agent development": ["autonomous"],
     "Project templating & rule authoring": ["project template"],
@@ -347,20 +387,81 @@ _SKILL_ALIASES: dict[str, list[str]] = {
     "Payment gateway integration": ["payment"],
     "AI training & curriculum design": ["AI training"],
     "API documentation": ["API endpoints"],
+    ".NET 9 / .NET 10": [".NET 10", ".NET 9"],
+    "Microsoft SQL Server": ["SQL Server"],
 }
 
 _LEAD_CATEGORIES = ["Architecture & Patterns", "Cloud, Delivery & AI Engineering"]
 
+# SkillEvidence.cs's RejectionMarkers, ClauseBreaks, Prepositions and NumberWords.
+_REJECTION_MARKERS = ("rather than", "instead of", "over")
+_CLAUSE_BREAKS = ",;.:"
+_PREPOSITIONS = frozenset(("of", "on", "in", "for", "with", "at", "by", "to", "from"))
+_NUMBER_WORDS = frozenset(
+    "one two three four five six seven eight nine ten eleven twelve dozen hundred "
+    "thousand million billion".split()
+)
+
+
+def _last_whole_phrase(text: str, phrase: str) -> int:
+    """Where `phrase` last stands as whole words in `text`; -1 when it never does."""
+    at = text.find(phrase)
+    last = -1
+    while at >= 0:
+        end = at + len(phrase)
+        if (at == 0 or not text[at - 1].isalnum()) and (end == len(text) or not text[end].isalnum()):
+            last = at
+        at = text.find(phrase, at + 1)
+    return last
+
+
+def _keeps_the_match(word: str) -> bool:
+    """A word that shows the marker is not setting the skill aside.
+
+    "over three years on microservices" is a use: "three" is a number and "on" binds the
+    skill to the duration. Either one keeps the match.
+    """
+    bare = "".join(c for c in word if c.isalpha()).lower()
+    return any(c.isdigit() for c in word) or bare in _NUMBER_WORDS or bare in _PREPOSITIONS
+
+
+def _rejected_alternative(text: str, index: int) -> bool:
+    """True when the match at `index` is named as the thing not chosen.
+
+    "over", "instead of" or "rather than" stands before it in the same clause (no comma,
+    semicolon, colon or full stop between), with at most three words in between, none of
+    them a preposition, a number or a digit. That covers "a modular monolith over
+    microservices" and "over a microservices design", and leaves "over three years on
+    microservices" a use. A tag still counts: it is an explicit claim, not prose.
+    """
+    clause_start = max(text.rfind(mark, 0, index) for mark in _CLAUSE_BREAKS) + 1
+    clause = text[clause_start:index]
+
+    marker_end = -1
+    for marker in _REJECTION_MARKERS:
+        at = _last_whole_phrase(clause, marker)
+        if at >= 0:
+            marker_end = max(marker_end, at + len(marker))
+
+    if marker_end < 0:
+        return False
+
+    between = clause[marker_end:].split()
+    return len(between) <= 3 and not any(_keeps_the_match(word) for word in between)
+
 
 def _contains_word(text: str, term: str) -> bool:
-    """Substring match with letter/digit guards, so 'Git' never hits 'digital'."""
+    """Substring match with letter/digit guards, so 'Git' never hits 'digital'.
+
+    A hit that is a rejected alternative is skipped and the next one is looked for.
+    """
     low, tlow = text.lower(), term.lower()
     idx = low.find(tlow)
     while idx >= 0:
         before_ok = idx == 0 or not low[idx - 1].isalnum()
         after = idx + len(tlow)
         after_ok = after >= len(low) or not low[after].isalnum()
-        if before_ok and after_ok:
+        if before_ok and after_ok and not _rejected_alternative(low, idx):
             return True
         idx = low.find(tlow, idx + 1)
     return False
@@ -389,6 +490,69 @@ def _employers_using(skill: str, experience: list[dict]) -> list[str]:
             if entry["company"].lower() not in [c.lower() for c in seen]:
                 seen.append(entry["company"])
     return seen
+
+
+# CareerTimeline.razor's StackLineLimit: six names is where a skimmable line stops being one.
+STACK_LINE_LIMIT = 6
+
+
+def _role_stack(entry: dict, groups: list[dict]) -> list[str]:
+    """The vocabulary names one role's own record mentions, in first-mention order.
+
+    SkillEvidence.ForRole (SkillEvidence.cs), step for step — CHANGE BOTH. Pass one
+    takes what the record is explicit about: the skill named in the bullet text, or a
+    tag that is exactly the skill. Pass two takes the looser matches _mentions accepts
+    (a tag that contains the skill or one of its aliases), and only after them, so a
+    byline leads with what the record names outright and not with what a generic
+    "Architecture" tag implies. Last, a longer name goes once a shorter one in the line
+    is contained in it: "Workflow Orchestration (Temporal.io)" beside "Temporal" reads
+    as duplication.
+
+    >>> groups = [{"category": "Architecture", "skills": ["Microservices"]}]
+    >>> _role_stack({"highlights": [{"text": "Helped choose a modular monolith over microservices.",
+    ...                              "tags": ["Modular Monolith"]}]}, groups)
+    []
+    >>> _role_stack({"highlights": [{"text": "Helped choose a modular monolith over microservices.",
+    ...                              "tags": ["Microservices"]}]}, groups)
+    ['Microservices']
+    >>> groups = [{"category": "AI", "skills": ["Microsoft Copilot Studio"]}]
+    >>> _role_stack({"highlights": [{"text": "Built an agent.", "tags": ["Copilot Studio"]}]}, groups)
+    ['Microsoft Copilot Studio']
+    >>> groups = [{"category": "Data", "skills": ["Temporal", "Workflow Orchestration (Temporal.io)"]}]
+    >>> _role_stack({"highlights": [{"text": "Led the re-architecture of the platform's Temporal.io orchestrator."}]},
+    ...             groups)
+    ['Temporal']
+    """
+    taken: set[str] = set()
+    specific: list[str] = []
+    loose: list[str] = []
+
+    for highlight in entry.get("highlights", []):
+        text = highlight.get("text") or ""
+        tags = [(tag or "").lower() for tag in highlight.get("tags") or []]
+        for group in groups:
+            for skill in group.get("skills", []):
+                if skill.lower() not in taken and (
+                    _contains_word(text, skill) or skill.lower() in tags
+                ):
+                    taken.add(skill.lower())
+                    specific.append(skill)
+
+    for highlight in entry.get("highlights", []):
+        for group in groups:
+            for skill in group.get("skills", []):
+                if skill.lower() not in taken and _mentions(highlight, skill):
+                    taken.add(skill.lower())
+                    loose.append(skill)
+
+    line = specific + loose
+    return [
+        skill
+        for skill in line
+        if not any(
+            len(other) < len(skill) and other.lower() in skill.lower() for other in line
+        )
+    ]
 
 
 def _slugify(category: str) -> str:
@@ -461,11 +625,14 @@ def _skills_tabs(cv: dict) -> str:
                 '<div class="hl-window skills-panel__window">'
                 '<div class="hl-window__bar">'
                 '<div class="hl-window__dots"><i></i><i></i><i></i></div>'
-                f'<span class="hl-window__title">evidence · {e(slug)}.log</span></div>'
+                # A fixed title, as SkillMatrix.razor's. It once carried the category's
+                # slug, and its runs of dashes (architecture---patterns.log) were
+                # longer than the bar on a phone.
+                '<span class="hl-window__title">By employer</span></div>'
                 '<div class="hl-window__log skills-window__log">'
                 f"{lines}"
-                f'<p class="hl-window__result">◆ {len(cited)} skills cited '
-                f"across {len(counts)} employers</p>"
+                f'<p class="hl-window__result">◆ {len(cited)} skill{"" if len(cited) == 1 else "s"} '
+                f'used at {len(counts)} employer{"" if len(counts) == 1 else "s"}</p>'
                 "</div></div></div>"
             )
 
@@ -490,25 +657,13 @@ def _skills_tabs(cv: dict) -> str:
         '<div class="hl-container section__frame">'
         '<header class="section__head" data-hl-reveal>'
         '<h2 class="hl-h2"><span class="hl-dim">Skills,</span> with the work that backs them</h2>'
-        '<p class="hl-lead">Anyone can list a technology. Where a skill shows up in the '
-        "achievement record, the employers are named beside it.</p>"
+        '<p class="hl-lead">Anyone can list a technology. Where a skill shows up in my '
+        "work history, the employers are named beside it.</p>"
         "</header>"
-        '<div class="hl-tabs skills-tabs" data-hl-tabs data-hl-autoplay="7000">'
+        '<div class="hl-tabs skills-tabs" data-hl-tabs data-hl-autoplay="86400000">'
         f'<div class="hl-tabs__list" hidden>{tabs}</div>'
         f"{panels}"
         '<div class="hl-tabs__controls" hidden>'
-        '<div class="hl-ring">'
-        '<svg viewBox="0 0 40 40" aria-hidden="true">'
-        '<circle class="hl-ring__track" cx="20" cy="20" r="17"></circle>'
-        '<circle class="hl-ring__bar" cx="20" cy="20" r="17" pathLength="100"></circle>'
-        "</svg>"
-        '<button class="hl-ring__btn" type="button" aria-label="Pause autoplay">'
-        '<svg class="hl-ring__icon hl-ring__icon--pause" viewBox="0 0 12 12" aria-hidden="true">'
-        '<rect x="2" y="1.5" width="3" height="9" rx="1" fill="currentColor"/>'
-        '<rect x="7" y="1.5" width="3" height="9" rx="1" fill="currentColor"/></svg>'
-        '<svg class="hl-ring__icon hl-ring__icon--play" viewBox="0 0 12 12" aria-hidden="true" '
-        'hidden><path d="M3.5 1.5v9l7-4.5z" fill="currentColor"/></svg>'
-        "</button></div>"
         f'<span class="hl-tabs__count">1 / {len(ordered)}</span>'
         "</div></div></div></section>"
     )
@@ -648,23 +803,12 @@ def _sg_tabs(cv: dict) -> str:
     )
     panels = "".join(panel(g) for g in groups)
 
+    # One day of autoplay and no ring: the note above the skills tabs says why.
     return (
-        '<div class="hl-tabs" data-hl-tabs data-hl-autoplay="7000">'
+        '<div class="hl-tabs" data-hl-tabs data-hl-autoplay="86400000">'
         f'<div class="hl-tabs__list" hidden>{tabs}</div>'
         f"{panels}"
         '<div class="hl-tabs__controls" hidden>'
-        '<div class="hl-ring">'
-        '<svg viewBox="0 0 40 40" aria-hidden="true">'
-        '<circle class="hl-ring__track" cx="20" cy="20" r="17"></circle>'
-        '<circle class="hl-ring__bar" cx="20" cy="20" r="17" pathLength="100"></circle>'
-        "</svg>"
-        '<button class="hl-ring__btn" type="button" aria-label="Pause autoplay">'
-        '<svg class="hl-ring__icon hl-ring__icon--pause" viewBox="0 0 12 12" aria-hidden="true">'
-        '<rect x="2" y="1.5" width="3" height="9" rx="1" fill="currentColor"/>'
-        '<rect x="7" y="1.5" width="3" height="9" rx="1" fill="currentColor"/></svg>'
-        '<svg class="hl-ring__icon hl-ring__icon--play" viewBox="0 0 12 12" aria-hidden="true" '
-        'hidden><path d="M3.5 1.5v9l7-4.5z" fill="currentColor"/></svg>'
-        "</button></div>"
         f'<span class="hl-tabs__count">1 / {len(groups)}</span>'
         "</div></div>"
     )
@@ -697,8 +841,8 @@ def styleguide_body(cv: dict) -> str:
         + typerow("--hl-type-h4", short_title, "hl-h4")
         + typerow(
             "--hl-type-lead",
-            "Anyone can list a technology. Where a skill shows up in the achievement "
-            "record, the employers are named beside it.",
+            "Anyone can list a technology. Where a skill shows up in my work history, "
+            "the employers are named beside it.",
             "hl-lead",
         )
         + typerow("--hl-type-body", _first_sentence(first.get("summary", "")) if first else "", "hl-body")
@@ -773,12 +917,16 @@ def styleguide_body(cv: dict) -> str:
     if first:
         display = first.get("shortTitle") or first["title"]
         second_display = (second.get("shortTitle") or second["title"]) if second else display
+        # The run chip is a button, as StyleGuide.razor's: the kit writes aria-pressed
+        # on a chip, which a link may not carry. The two spans beside it are the
+        # pressed and disabled looks as static specimens, so neither carries
+        # aria-pressed either: on a span with no role it is not allowed.
         chips = (
-            f'<div class="sg-row" data-hl-reveal">'
-            f'<a class="hl-chip" href="{e(_study_url(first))}" data-hl-run="{e(first["slug"])}" '
-            f'title="{e(display)}" aria-label="Run: {e(display)}">'
-            f'<span class="hl-chip__label">{e(first["slug"])}</span></a>'
-            f'<span class="hl-chip is-active" aria-pressed="true"><span class="hl-chip__label">{e(display)}</span></span>'
+            f'<div class="sg-row" data-hl-reveal>'
+            f'<button class="hl-chip" type="button" data-hl-run="{e(first["slug"])}" '
+            f'title="{e(display)}" aria-label="Preview: {e(display)}">'
+            f'<span class="hl-chip__label">{e(display)}</span></button>'
+            f'<span class="hl-chip is-active"><span class="hl-chip__label">{e(display)}</span></span>'
             f'<span class="hl-chip" aria-disabled="true"><span class="hl-chip__label">{e(second_display)}</span></span>'
             '<span class="hl-badge">kit</span>'
             '<span class="hl-badge"><span class="hl-dot" aria-hidden="true"></span> live</span>'
@@ -800,7 +948,7 @@ def styleguide_body(cv: dict) -> str:
             '<div class="hl-compare" data-hl-reveal>'
             '<div class="hl-compare__from"><h4 class="hl-h4">The problem</h4>'
             f'<p class="hl-body">{e(first.get("problem", ""))}</p></div>'
-            '<div class="hl-compare__to"><h4 class="hl-h4">The outcome</h4>'
+            '<div class="hl-compare__to"><h4 class="hl-h4">Outcome</h4>'
             f'<p class="hl-body">{e((first.get("outcomes") or [""])[0])}</p></div>'
             "</div>"
         )
@@ -891,19 +1039,395 @@ def styleguide_body(cv: dict) -> str:
     )
 
 
+# --------------------------------------------------------------------------------------
+# The home page below the marquee, mirrored
+# --------------------------------------------------------------------------------------
+# The static mirrors of Home.razor's own sections and of the three components it
+# composes: CaseStudyPanel.razor, CareerTimeline.razor and Credentials.razor. Each
+# follows the booted page's text, headings, links and order, and none of its looks.
+# The looks are scoped CSS (CaseStudyPanel.razor.css, CareerTimeline.razor.css,
+# Credentials.razor.css, Home.razor.css), which cannot reach a copy built here, so a
+# mirror uses only the elements the .prerendered rules in app.css style, and no class
+# beyond the two layout needs: prerendered and visually-hidden. Change both sides
+# together. site_audit.py reads a drift as the saved page lacking the booted page's text.
+#
+# The page is two .prerendered blocks, not one. Home.razor puts Selected work ahead of
+# the skills tabs and the rest of the page after them, and that order is part of the
+# page: a deep link to #work has to land on Selected work before the runtime arrives,
+# not on whichever section sits at that offset.
+
+
+def _reading_copy(source: str) -> str:
+    """A Mermaid source as ArchitectureDiagram.razor's ReadingCopy prints it.
+
+    Mermaid breaks a node label with a literal br tag. The booted page's hidden reading
+    copy turns every one into a line break and changes nothing else, so the saved page
+    must carry that same string: site_audit.py compares the two.
+
+    >>> _reading_copy("A[Client<br/>9 countries] --> B")
+    'A[Client\\n9 countries] --> B'
+    """
+    return source.replace("<br/>", "\n")
+
+
+def _block(*parts: str) -> str:
+    """The elements of one block, one per line; a part that is absent leaves no empty line.
+
+    The line breaks are load-bearing for a reader of textContent (site_audit.py among
+    them): where one element ends and the next begins it gets no space of its own, and
+    two addresses in a list read as one run of text.
+    """
+    return "\n".join(part for part in parts if part)
+
+
+def _items(items: list[str]) -> str:
+    """List items with a line break between them (see _block for why it matters)."""
+    return "\n".join(f"<li>{e(item)}</li>" for item in items)
+
+
+def _featured_study(study: dict) -> str:
+    """CaseStudyPanel.razor for the study that leads, as a plain document.
+
+    The panel's headings are "The problem" and "Outcome" and it labels its links
+    "Check it yourself" (CaseStudyPanel.razor). Here each is a heading that stands on
+    its own in a document read without the panel's two-sided layout, in the panel's
+    words: the saved page and the booted panel read the same.
+    """
+    path = f'/work/{study["slug"]}'
+    url = e(path)
+    evidence = _block(
+        *(
+            f'<li><a href="{e(link["url"])}" target="_blank" rel="noopener">{e(link["label"])}</a></li>'
+            for link in study.get("evidence") or []
+        )
+    )
+    outcomes = study.get("outcomes") or []
+    stack = study.get("stack") or []
+    diagram = study.get("mermaidDiagram") or ""
+    # The write-up button renders only where it goes somewhere the case-study link does
+    # not (CaseStudyPanel.razor): two pills to one address read as padding.
+    writeup = (study.get("writeupUrl") or "").strip()
+
+    return _block(
+        "<article>",
+        f'<a href="{url}"><h3>{e(study["title"])}</h3></a>',
+        f"<p>{e(_organisation(study))}</p>",
+        f'<p>{e(study.get("summary", ""))}</p>',
+        "<h3>The problem</h3>",
+        f'<p>{e(study.get("problem", ""))}</p>',
+        "<h3>Outcome</h3>" if outcomes else "",
+        f"<ul>\n{_items(outcomes)}\n</ul>" if outcomes else "",
+        "<h3>Check it yourself</h3>" if evidence else "",
+        f"<ul>\n{evidence}\n</ul>" if evidence else "",
+        f"<p>{e(', '.join(stack))}</p>" if stack else "",
+        # The booted reading copy's own class: clipped to nothing, never display or
+        # visibility hidden. site_audit.py reports a hidden block as hidden main text.
+        f'<pre class="visually-hidden">{e(_reading_copy(diagram))}</pre>' if diagram.strip() else "",
+        f'<p><a href="{url}">Read the case study</a></p>',
+        f'<p><a href="{e(writeup)}">Full technical write-up</a></p>' if writeup and writeup != path else "",
+        "</article>",
+    )
+
+
+def _study_row(study: dict) -> str:
+    """Home.razor's index row: the whole row is the link to the study's page."""
+    outcomes = study.get("outcomes") or []
+    link = _block(
+        f'<h3>{e(study.get("shortTitle") or study["title"])}</h3>',
+        f'<p>{e(study.get("organisation") or "")}</p>',
+        f'<p>{e(study.get("summary", ""))}</p>',
+        f"<p>{e(outcomes[0])}</p>" if outcomes else "",
+    )
+    return f'<li><a href="/work/{e(study["slug"])}">\n{link}\n</a></li>'
+
+
+def selected_work(cv: dict) -> str:
+    """Home.razor's #work section: the first study by display order in full,
+    then one linked row per remaining study."""
+    studies = _ordered_studies(cv)
+    rows = _block(*(_study_row(study) for study in studies[1:]))
+    return _block(
+        '<section id="work">',
+        "<h2>Selected work, in depth</h2>",
+        _featured_study(studies[0]) if studies else "",
+        f"<ol>\n{rows}\n</ol>" if rows else "",
+        "</section>",
+    )
+
+
+# CareerSummary.cs, as the timeline's lede reads it. Dates stay the 'YYYY-MM' strings
+# cv.json carries, which order and compare exactly as the months they name. CHANGE BOTH.
+
+
+def _months_until(start: str, end: str) -> int:
+    """Whole months from one 'YYYY-MM' up to a later one, never negative (YearMonth.MonthsUntil)."""
+    def absolute(value: str) -> int:
+        year, month = value.split("-")
+        return int(year) * 12 + int(month)
+
+    return max(0, absolute(end) - absolute(start))
+
+
+def _total_months(experience: list[dict], as_of: str) -> int:
+    """CareerSummary.TotalExperienceInMonths: the role spans as one union, in months.
+
+    An open role is measured to `as_of`. Summing each role would count a period with
+    concurrent roles twice, so the spans are merged before anything is added.
+
+    >>> _total_months([{"period": {"start": "2023-01", "end": "2023-07"}},
+    ...                {"period": {"start": "2024-01", "end": "2024-04"}}], "2026-09")
+    9
+    >>> _total_months([{"period": {"start": "2023-01", "end": "2024-01"}},
+    ...                {"period": {"start": "2023-07", "end": "2024-07"}}], "2026-09")
+    18
+    >>> _total_months([{"period": {"start": "2026-03"}}], "2026-09")
+    6
+    >>> _total_months([], "2026-09")
+    0
+    """
+    spans = sorted(
+        (entry["period"]["start"], entry["period"].get("end") or as_of) for entry in experience
+    )
+    if not spans:
+        return 0
+
+    total = 0
+    current_start, current_end = spans[0]
+    for start, end in spans[1:]:
+        if start <= current_end:
+            # Overlapping or contiguous: the span is extended, never added to.
+            current_end = max(current_end, end)
+        else:
+            total += _months_until(current_start, current_end)
+            current_start, current_end = start, end
+
+    return total + _months_until(current_start, current_end)
+
+
+def _experience_phrase(experience: list[dict], as_of: str) -> str:
+    """CareerSummary.ExperiencePhrase: the figure the timeline's lede opens with.
+
+    >>> _experience_phrase([{"period": {"start": "2023-03"}}], "2026-09")
+    '3.5+ years'
+    >>> _experience_phrase([{"period": {"start": "2024-09"}}], "2026-09")
+    '2+ years'
+    >>> _experience_phrase([{"period": {"start": "2026-08"}}], "2026-09")
+    '1 month'
+    >>> _experience_phrase([{"period": {"start": "2026-01"}}], "2026-09")
+    '8 months'
+    """
+    months = _total_months(experience, as_of)
+    years, remainder = divmod(months, 12)
+    if years == 0:
+        return f"{months} month" + ("" if months == 1 else "s")
+    return f"{years}.5+ years" if remainder >= 6 else f"{years}+ years"
+
+
+def _reverse_chronological(experience: list[dict]) -> list[dict]:
+    """CareerSummary.InReverseChronologicalOrder: roles newest first, an ongoing one first of all.
+
+    >>> [role["company"] for role in _reverse_chronological([
+    ...     {"company": "PS Digital", "period": {"start": "2023-03", "end": "2024-07"}},
+    ...     {"company": "Andalusia", "period": {"start": "2025-11"}},
+    ...     {"company": "MEEM", "period": {"start": "2024-07", "end": "2024-11"}},
+    ... ])]
+    ['Andalusia', 'MEEM', 'PS Digital']
+    """
+    def newest(entry: dict) -> tuple:
+        period = entry["period"]
+        return (not period.get("end"), period.get("end") or period["start"], period["start"])
+
+    return sorted(experience, key=newest, reverse=True)
+
+
+def _employers(experience: list[dict]) -> list[str]:
+    """CareerSummary.Employers: each employer once, newest first."""
+    seen: list[str] = []
+    for entry in _reverse_chronological(experience):
+        if entry["company"].lower() not in [company.lower() for company in seen]:
+            seen.append(entry["company"])
+    return seen
+
+
+def _timeline_point(highlight: dict) -> str:
+    """One bullet as CareerTimeline.razor prints it: the text, then its metric when it has one."""
+    metric = highlight.get("metric")
+    text = highlight.get("text") or ""
+    return f"{text} {metric}" if metric and metric.strip() else text
+
+
+def _timeline(cv: dict, as_of: str) -> str:
+    """CareerTimeline.razor: the lede with the derived figure, then one block per role.
+
+    The booted page shows three bullets and puts the rest behind a disclosure. A document
+    has no disclosure without script, so every bullet is printed."""
+    experience = cv.get("experience", [])
+    roles = _reverse_chronological(experience)
+    groups = cv.get("skillGroups", [])
+
+    entries = ""
+    for index, entry in enumerate(roles):
+        period = entry["period"]
+        # The two marks the booted rail carries as badges, as words after the dates: the
+        # one role still in progress, and a role at an employer sat further down the list.
+        marks = [] if period.get("end") else ["Current"]
+        if any(later["company"].lower() == entry["company"].lower() for later in roles[index + 1:]):
+            marks.append("Returned Dec 2025 to Mar 2026")
+        dates = _short_period(period) + "".join(f" ({mark})" for mark in marks)
+        location = entry.get("location")
+        company = entry["company"] + ("" if location is None else f" · {location}")
+        stack = _role_stack(entry, groups)[:STACK_LINE_LIMIT]
+        points = [_timeline_point(highlight) for highlight in entry.get("highlights", [])]
+
+        entries += _block(
+            "<article>",
+            f"<h3>{e(entry['role'])}</h3>",
+            f"<p>{e(company)}</p>",
+            f"<p>{e(dates)}</p>",
+            f"<p>Stack - {e(' · '.join(stack))}</p>" if stack else "",
+            f"<ul>\n{_items(points)}\n</ul>" if points else "",
+            "</article>",
+        ) + "\n"
+
+    return _block(
+        '<section id="timeline">',
+        "<h2>Experience</h2>",
+        f"<p>{e(_experience_phrase(experience, as_of))} across {len(_employers(experience))} employers.</p>",
+        entries,
+        "</section>",
+    )
+
+
+def _credentials(cv: dict) -> str:
+    """Credentials.razor: the awards, then education and the certifications, under its headings.
+
+    The booted page keeps the certification tail behind a disclosure. Every one is
+    printed here, the set the printed CV keeps first."""
+    awards = _block(
+        *(
+            _block(
+                "<article>",
+                f"<h3>{e(award['title'])}</h3>",
+                f"<p>{e(award['issuer'])}</p>",
+                f"<p>{e(award['description'])}</p>" if (award.get("description") or "").strip() else "",
+                "</article>",
+            )
+            for award in cv.get("awards", [])
+        )
+    )
+
+    def education_row(entry: dict) -> str:
+        in_progress = "" if entry["period"].get("end") else " (In progress)"
+        return _block(
+            "<li>",
+            f"<p>{e(entry['credential'])}</p>",
+            f"<p>{e(entry['institution'])} · {e(_short_period(entry['period']))}{in_progress}</p>",
+            "</li>",
+        )
+
+    education = _block(
+        *(education_row(entry) for entry in sorted(
+            cv.get("education", []), key=lambda entry: entry["period"]["start"], reverse=True
+        ))
+    )
+
+    certifications = cv.get("certifications", [])
+    featured: list[dict] = []
+    rest: list[dict] = []
+    for certification in certifications:
+        (featured if certification.get("isFeatured") else rest).append(certification)
+
+    def newest_first(certs: list[dict]) -> list[dict]:
+        # OrderByDescending(Awarded): one without a date sorts last.
+        return sorted(certs, key=lambda cert: cert.get("awarded") or "", reverse=True)
+
+    def certification_row(certification: dict) -> str:
+        awarded = f" · {_month_abbr(certification['awarded'])}" if certification.get("awarded") else ""
+        return _block(
+            "<li>",
+            f"<p>{e(certification['name'])}</p>",
+            f"<p>{e(certification['issuer'])}{e(awarded)}</p>",
+            "</li>",
+        )
+
+    rows = _block(
+        *(certification_row(cert) for cert in newest_first(featured) + newest_first(rest))
+    )
+
+    return _block(
+        '<section id="credentials">',
+        "<h2>Recognition, education, and certifications</h2>",
+        awards,
+        "<h3>Education</h3>" if education else "",
+        f"<ul>\n{education}\n</ul>" if education else "",
+        f"<h3>Certifications ({len(certifications)})</h3>",
+        f"<ul>\n{rows}\n</ul>" if rows else "",
+        "</section>",
+    )
+
+
+def _contact(cv: dict) -> str:
+    """Home.razor's #contact section: the ways to make contact, then the facts a
+    recruiter asks for in a first reply. Every field is optional, as there."""
+    profile = cv["profile"]
+    email = e(profile["email"])
+    # One link carrying the verb and the address, as the booted button does: same href
+    # and same text, which is what boot.js matches a focused control by after the swap.
+    actions = [
+        f'<li><a href="mailto:{email}">Email me {email}</a></li>',
+        '<li><a href="/cv">Read the CV</a></li>',
+    ]
+    # target keeps these two out of Blazor's router once it has booted (Home.razor).
+    if (profile.get("linkedIn") or "").strip():
+        actions.append(
+            f'<li><a href="{e(profile["linkedIn"])}" target="_blank" rel="noopener">LinkedIn</a></li>'
+        )
+    actions.append(
+        f'<li><a href="/{CV_PDF_NAME}" target="_blank" rel="noopener" download>'
+        "Download CV (PDF)</a></li>"
+    )
+
+    timezone = profile.get("timezone")
+    overlap = profile.get("workingOverlap")
+    facts: list[tuple[str, str | None]] = [
+        ("Availability", profile.get("availability")),
+        ("Working arrangement", profile.get("relocation")),
+        ("Languages", " · ".join(profile.get("languages") or [])),
+    ]
+    if (timezone or "").strip():
+        # The timezone and the working overlap are joined as one string (Home.razor):
+        # the seam between two expressions is where the space used to go missing.
+        facts.insert(
+            0, ("Timezone", timezone + (f" - {overlap}" if (overlap or "").strip() else ""))
+        )
+    fact_list = _block(
+        *(f"<li>{e(label)}: {e(value or '')}</li>" for label, value in facts if (value or "").strip())
+    )
+
+    return _block(
+        '<section id="contact">',
+        "<h2>Open to senior .NET engineer roles</h2>",
+        "<p>Email is the quickest way to reach me.</p>",
+        f"<ul>\n{_block(*actions)}\n</ul>",
+        f"<ul>\n{fact_list}\n</ul>" if fact_list else "",
+        "</section>",
+    )
+
+
 def home_pre_body(cv: dict) -> str:
-    """The home route's full-bleed hero and marquee, mirroring Hero.razor + Home.razor."""
+    """The home route's hero and marquee (full-bleed), then Selected work and the skills
+    tabs, in Home.razor's order."""
     studies = _ordered_studies(cv)
     figures_data = _hero_figures(cv)
     figures = "".join(_figure_cell(label, value) for label, value in figures_data)
 
-    # The pitch is Hero.razor's, with the two derived figures interpolated the same way.
-    markets, upgrade_days = figures_data[0][1], figures_data[1][1]
+    # The pitch is Hero.razor's, word for word. It carries no figure: the numbers on this
+    # page are the key figures under it.
     pitch = (
-        f"I designed and wrote the payment middleware behind Texas Chicken in {markets} countries, "
-        "led the re-architecture that unfroze a legacy .NET estate — with an AI-guided workflow "
-        f"that cut its upgrade cycle from 5–7 days to {upgrade_days} — and I am building a "
-        "multi-tenant SaaS whose every structural decision is written down first."
+        "At Andalusia, I moved a hospital system's blood bank module from distributed "
+        "transactions to Temporal.io. I also built the AI-assisted workflow that shortened "
+        "each upgrade cycle. Before that, at PS Digital, I designed the payment API behind "
+        "Texas Chicken's ordering."
     )
 
     return (
@@ -927,70 +1451,22 @@ def home_pre_body(cv: dict) -> str:
         "</div>"
         f"{_hero_console(studies)}"
         "</div></section>"
-        f"{_tech_marquee(studies)}"
+        f"{_tech_marquee(studies)}\n"
+        # A .prerendered block of its own: render() wraps only the route's body, and
+        # Home.razor puts Selected work before the skills tabs.
+        f'<div class="prerendered">{selected_work(cv)}</div>\n'
         f"{_skills_tabs(cv)}"
     )
 
 
 def home_body(cv: dict, testimonials: list[dict] | None = None) -> str:
-    profile = cv["profile"]
+    """The home route's document below the skills tabs: Home.razor's last sections, in its order."""
+    # The figure is read when the page is written, and again by Home.razor when the page
+    # is viewed. The two can differ only in the month a date rolls over.
+    as_of = date.today().strftime("%Y-%m")
 
-    # The hero mirror (home_pre_body) carries the name, the pitch, the figures, the
-    # console AND the skills tabs (hairline.js drives the tabs without Blazor), so the
-    # measured document below starts at the facts a recruiter asks for — no second h1,
-    # no repeated pitch, no duplicated skills.
-
-    # Section ids match the booted page's anchors, so the nav's /#work and /#timeline
-    # links land somewhere real before the runtime exists too.
-    experience = "".join(
-        f"<article><h3>{e(entry['role'])} — {e(entry['company'])}</h3>"
-        f"<p>{e(period_text(entry['period']))}"
-        + (f" · {e(entry['location'])}" if entry.get("location") else "")
-        + "</p>"
-        f"<ul>{bullets([h['text'] for h in entry.get('highlights', [])])}</ul></article>"
-        for entry in cv.get("experience", [])
-    )
-
-    case_studies = "".join(
-        f"<article><h3>{e(study['title'])}</h3><p>{e(study.get('summary', ''))}</p></article>"
-        for study in sorted(cv.get("caseStudies", []), key=lambda s: s.get("displayOrder", 0))
-    )
-
-    education = "".join(
-        f"<li>{e(entry['credential'])} — {e(entry['institution'])}, "
-        f"{e(period_text(entry['period']))}</li>"
-        for entry in cv.get("education", [])
-    )
-
-    certifications = "".join(
-        f"<li>{e(cert['name'])} — {e(cert['issuer'])}</li>"
-        for cert in cv.get("certifications", [])
-    )
-
-    awards = "".join(
-        f"<li>{e(award['title'])} — {e(award['issuer'])}. {e(award.get('description', ''))}</li>"
-        for award in cv.get("awards", [])
-    )
-
-    # The booted page's contact cell joins the timezone and the working-overlap
-    # with " — " (Home.razor); the static fact mirrors the same joined string.
-    timezone = profile.get("timezone") or None
-    if timezone and profile.get("workingOverlap"):
-        timezone = f"{timezone} — {profile['workingOverlap']}"
-
-    facts = [
-        ("Location", profile.get("location")),
-        ("Timezone", timezone),
-        ("Availability", profile.get("availability")),
-        ("Working arrangement", profile.get("relocation")),
-        ("Languages", "; ".join(profile.get("languages", [])) or None),
-    ]
-    fact_list = "".join(
-        f"<dt>{e(label)}</dt><dd>{e(value)}</dd>" for label, value in facts if value
-    )
-
-    # Mirrors the home page's testimonials band in Home.razor: three highlights, an
-    # honest absence when the data file is empty.
+    # Mirrors the home page's testimonials band in Home.razor: three highlights, and
+    # nothing at all while the data file is empty. Never an invented quote.
     highlights = (testimonials or [])[:3]
     testimonials_band = ""
     if highlights:
@@ -1001,80 +1477,517 @@ def home_body(cv: dict, testimonials: list[dict] | None = None) -> str:
             f'<div class="testimonials__grid">{figures}</div></section>'
         )
 
-    return f"""
-      <dl>{fact_list}</dl>
-      <section id="work"><h2>Selected work</h2>{case_studies}</section>
-      <section id="timeline"><h2>Experience</h2>{experience}</section>
-      <section id="credentials"><h2>Awards and Recognition</h2><ul>{awards}</ul>
-      <h2>Education</h2><ul>{education}</ul>
-      <h2>Certifications</h2><ul>{certifications}</ul></section>
-      {testimonials_band}
-      <section id="contact"><h2>Contact</h2>
-      <p><a href="mailto:{e(profile['email'])}">{e(profile['email'])}</a></p></section>
+    # The leading line break keeps the block's first heading apart from the skills
+    # section render() places right before it.
+    return "\n" + _block(
+        _timeline(cv, as_of), _credentials(cv), testimonials_band, _contact(cv)
+    )
+
+
+def _cv_point(highlight: dict) -> str:
+    """One bullet as PrintCv.razor prints it: the text, then its metric in brackets when it has one."""
+    metric = highlight.get("metric")
+    text = highlight.get("text") or ""
+    return f"{text} ({metric})" if metric and metric.strip() else text
+
+
+def _strip_scheme(url: str) -> str:
+    """PrintCv.razor's StripScheme: the scheme goes wherever it stands in the address, and so does a trailing slash.
+
+    >>> _strip_scheme("https://github.com/Bahaa37")
+    'github.com/Bahaa37'
+    >>> _strip_scheme("https://bahaa37.github.io/")
+    'bahaa37.github.io'
     """
+    for scheme in ("https://", "http://"):
+        url = re.sub(re.escape(scheme), "", url, flags=re.IGNORECASE)
+    return url.rstrip("/")
+
+
+def _side_projects(cv: dict) -> str:
+    """PrintCv.razor's Side Projects block: one list item per project, its title in
+    bold and its summary after it. Nothing while cv.json has no list or an empty one,
+    as there: a CV with an empty heading is worse than one without the section.
+
+    >>> print(_side_projects({"sideProjects": [{"title": "A CLI tool", "summary": "Imports bank files."}]}))
+    <h2>Side Projects</h2>
+    <ul>
+    <li><strong>A CLI tool</strong>. Imports bank files.</li>
+    </ul>
+    >>> _side_projects({"sideProjects": []})
+    ''
+    """
+    projects = cv.get("sideProjects") or []
+    if not projects:
+        return ""
+    return _block(
+        "<h2>Side Projects</h2>",
+        "<ul>\n"
+        + _block(
+            *(
+                f"<li><strong>{e(project['title'])}</strong>. {e(project['summary'])}</li>"
+                for project in projects
+            )
+        )
+        + "\n</ul>",
+    )
+
+
+def cv_action_row() -> str:
+    """PrintCv.razor's action row: the only chrome the booted /cv has, so the only
+    chrome the saved one gets. It sits in main ahead of the document, where the booted
+    page puts it.
+
+    The print button is a plain onclick attribute, so it works on the saved page with
+    no runtime behind it. The row is no-print, as the booted one: app.css drops it
+    from print, so none of it reaches paper.
+    """
+    return (
+        '<div class="cv-actions no-print">'
+        # target keeps the download out of Blazor's router once it has booted (Home.razor).
+        f'<a class="hl-btn hl-btn--primary hl-btn--sm cv-download" href="/{CV_PDF_NAME}" '
+        'target="_blank" rel="noopener" download>Download CV (PDF)</a>'
+        '<button type="button" class="hl-btn hl-btn--ghost hl-btn--sm" onclick="window.print()">'
+        "Print this page</button>"
+        '<a class="hl-btn hl-btn--ghost hl-btn--sm" href="/">Back to the portfolio</a>'
+        '<span>Choose &quot;Save as PDF&quot; in the dialog to get a PDF. Margins: default. '
+        "Background graphics: off.</span>"
+        "</div>"
+    )
 
 
 def cv_body(cv: dict) -> str:
+    """The saved /cv: PrintCv.razor's document, as a div with the class cv around
+    plain markup, section by section.
+
+    The document is a div, never an article element. make_cv_pdf.py waits for
+    `article.cv` outside a .prerendered wrapper to know that the runtime has replaced
+    the saved page with its own render. A saved page that carried that element would
+    read as booted, and the PDF would be printed from the saved copy, which has no
+    paper layout.
+    """
     profile = cv["profile"]
 
-    education = "".join(
-        f"<article><h3>{e(entry['credential'])} — {e(entry['institution'])}</h3>"
-        f"<p>{e(period_text(entry['period']))}</p>"
-        f"<ul>{bullets(entry.get('details', []))}</ul></article>"
-        for entry in cv.get("education", [])
+    # The contact line is a list, not one run of text: each address is its own item, so
+    # the long ones wrap inside a narrow screen instead of widening the page.
+    contact = [f"<li>{e(profile['location'])}</li>"]
+    phone = profile.get("phone")
+    if (phone or "").strip():
+        # Profile.PhoneHref: keep the leading plus, drop everything that is not a digit.
+        digits = "".join(c for c in phone if c.isdigit() or c == "+")
+        contact.append(f'<li><a href="tel:{e(digits)}">{e(phone)}</a></li>')
+    email = profile.get("email")
+    if (email or "").strip():
+        contact.append(f'<li><a href="mailto:{e(email)}">{e(email)}</a></li>')
+    for key in ("linkedIn", "gitHub", "website"):
+        address = profile.get(key)
+        if (address or "").strip():
+            contact.append(f'<li><a href="{e(address)}">{e(_strip_scheme(address))}</a></li>')
+
+    # The availability line, every part optional, the languages last (PrintCv.razor's
+    # AvailabilityLine): the separators are joined, never written in, so a missing field
+    # leaves no stray bar on the page.
+    parts = [
+        profile.get("timezone"),
+        profile.get("availability"),
+        profile.get("relocation"),
+        "; ".join(profile.get("languages") or []),
+    ]
+    availability = " | ".join(part for part in parts if (part or "").strip())
+
+    # The long summary, not the short one: this document is read in full.
+    summary = cv["summaryExtended"] if cv.get("summaryExtended") is not None else cv["summary"]
+
+    skills = _block(
+        *(
+            f"<p><strong>{e(group['category'])}:</strong> {e(', '.join(group.get('skills') or []))}</p>"
+            for group in cv.get("skillGroups", [])
+        )
     )
 
-    certifications = "".join(
-        f"<li>{e(cert['name'])} — {e(cert['issuer'])}</li>"
-        for cert in cv.get("certifications", [])
+    # Only the bullets and the certifications flagged featured reach the printed CV; the
+    # showcase page carries the rest.
+    roles = ""
+    for role in _reverse_chronological(cv.get("experience", [])):
+        location = role.get("location")
+        meta = period_text(role["period"]) + ("" if location is None else f" | {location}")
+        points = [
+            _cv_point(highlight)
+            for highlight in role.get("highlights", [])
+            if highlight.get("isFeatured")
+        ]
+        roles += _block(
+            "<article>",
+            f"<h3>{e(role['role'])} | {e(role['company'])}</h3>",
+            f"<p>{e(meta)}</p>",
+            f"<ul>\n{_items(points)}\n</ul>" if points else "",
+            "</article>",
+        ) + "\n"
+
+    awards = _block(
+        *(
+            f"<li><strong>{e(award['title'])}</strong> - {e(award['issuer'])}. "
+            f"{e(award.get('description') or '')}</li>"
+            for award in cv.get("awards", [])
+        )
     )
 
-    awards = "".join(
-        f"<li>{e(award['title'])} — {e(award['issuer'])}. {e(award.get('description', ''))}</li>"
-        for award in cv.get("awards", [])
+    education = ""
+    for entry in sorted(
+        cv.get("education", []), key=lambda entry: entry["period"]["start"], reverse=True
+    ):
+        details = entry.get("details") or []
+        education += _block(
+            "<article>",
+            f"<h3>{e(entry['credential'])} | {e(entry['institution'])}</h3>",
+            f"<p>{e(period_text(entry['period']))}</p>",
+            f"<ul>\n{_items(details)}\n</ul>" if details else "",
+            "</article>",
+        ) + "\n"
+
+    certifications = cv.get("certifications", [])
+    featured = [cert for cert in certifications if cert.get("isFeatured")]
+    items = _block(
+        *(
+            f"<li>{e(cert['name'])} - {e(cert['issuer'])}"
+            + (f" ({month_name(cert['awarded'])})" if cert.get("awarded") else "")
+            + "</li>"
+            for cert in featured
+        )
     )
 
-    experience = "".join(
-        f"<article><h3>{e(entry['role'])} — {e(entry['company'])}</h3>"
-        f"<p>{e(period_text(entry['period']))}</p>"
-        f"<ul>{bullets([h['text'] for h in entry.get('highlights', [])])}</ul></article>"
-        for entry in cv.get("experience", [])
-    )
+    note = ""
+    remaining = len(certifications) - len(featured)
+    if remaining > 0:
+        website = (profile.get("website") or "").strip()
+        where = (
+            f'<a href="{e(profile["website"])}">{e(_strip_scheme(website))}</a>'
+            if website
+            else "the online portfolio"
+        )
+        note = f"<p>{remaining} more certifications, plus in-depth case studies, on the home page at {where}.</p>"
 
-    return f"""
-      <h1>{e(profile['name'])}</h1>
-      <p>{e(profile['title'])}</p>
-      <p>{e(profile['location'])} | {e(profile['email'])} | {e(profile.get('linkedIn', ''))}</p>
-      <h2>Professional Summary</h2>
-      <p>{e(cv.get('summaryExtended') or cv['summary'])}</p>
-      <h2>Professional Experience</h2>{experience}
-      <h2>Awards and Recognition</h2><ul>{awards}</ul>
-      <h2>Education</h2>{education}
-      <h2>Certifications</h2><ul>{certifications}</ul>
+    # Side Projects follow Professional Experience, and only while cv.json has the
+    # list: an empty heading promises a section that is not there.
+    side_projects = _side_projects(cv)
+
+    document = _block(
+        f"<h1>{e(profile['name'])}</h1>",
+        f"<p>{e(profile['title'])}</p>",
+        f"<ul>\n{_block(*contact)}\n</ul>",
+        f"<p>{e(availability)}</p>" if availability else "",
+        "<h2>Professional Summary</h2>",
+        f"<p>{e(summary)}</p>",
+        "<h2>Technical Skills</h2>",
+        skills,
+        "<h2>Professional Experience</h2>",
+        roles,
+        side_projects,
+        "<h2>Awards and Recognition</h2>" if cv.get("awards") else "",
+        f"<ul>\n{awards}\n</ul>" if awards else "",
+        "<h2>Education</h2>",
+        education,
+        "<h2>Certifications</h2>",
+        f"<ul>\n{items}\n</ul>" if items else "",
+        note,
+    )
+    return f'<div class="cv">\n{document}\n</div>'
+
+
+def _paragraphs(text: str | None) -> list[str]:
+    """CaseStudyPage.razor's Paragraphs(): long prose in cv.json marks its paragraph
+    breaks with a blank line, and the booted page gives each one its own element. One
+    glued block is a wall, not reasoning.
+
+    >>> _paragraphs("First.\\n\\n\\n  Second paragraph.  \\n\\n")
+    ['First.', 'Second paragraph.']
+    >>> _paragraphs(None)
+    []
     """
+    return [part.strip() for part in (text or "").split("\n\n") if part.strip()]
 
 
-def case_study_body(study: dict) -> str:
-    return f"""
-      <h1>{e(study['title'])}</h1>
-      <p>{e(study.get('summary', ''))}</p>
-      <h2>Problem</h2><p>{e(study.get('problem', ''))}</p>
-      <h2>Approach</h2><p>{e(study.get('approach', ''))}</p>
-      <h2>Outcomes</h2><ul>{bullets(study.get('outcomes', []))}</ul>
-      <p>{e(', '.join(study.get('stack', [])))}</p>
-      {evidence_list(study)}
+def case_study_body(cv: dict, study: dict) -> str:
+    """CaseStudyPage.razor for one study: its text in the booted page's order.
+
+    The crumbs, the head with the stack chips, the problem against the outcome, What I
+    did, the evidence note and links, then Previous and Next follow the Razor file: every
+    line of the booted page's main text but the drawn diagram's. CaseStudyPage.razor has
+    no scoped sheet; its whole look lives unscoped in app.css. So the parts whose rules
+    sit on elements the .prerendered document rules leave alone keep the booted page's
+    own classes (crumbs, stack chips, Previous and Next) and look as they do after boot.
+    Headings and paragraphs stay bare elements, because those document rules set their
+    type and would override the study's sizes; the compare boxes, the ruled evidence
+    cells and the diagram window are not drawn here.
+
+    What stands in for the architecture diagram is its source, as the booted page's
+    screen-reader reading of it (ArchitectureDiagram.razor): the Mermaid text in a pre
+    element with the class visually-hidden. Clipped to nothing, never display or
+    visibility hidden: site_audit.py reads a hidden block as hidden main text.
+
+    Left out on purpose: the diagram's toggle button, the console window the booted
+    page draws it in, and the line under a diagram that pans. They belong to the
+    picture, which the saved page does not draw.
     """
+    ordered = _ordered_studies(cv)
+    index = next((i for i, s in enumerate(ordered) if s["slug"] == study["slug"]), -1)
+    # CaseStudyPage.razor's Select(): the neighbours in display order. The first study
+    # has no Previous and the last no Next, which is right.
+    previous = ordered[index - 1] if index > 0 else None
+    following = ordered[index + 1] if 0 <= index < len(ordered) - 1 else None
 
+    outcomes = study.get("outcomes") or []
+    evidence = study.get("evidence") or []
+    stack = study.get("stack") or []
+    # The source goes in as it stands, a closing line break included: it has to equal
+    # the booted reading copy character for character. Only the presence test strips.
+    diagram = study.get("mermaidDiagram") or ""
+    has_diagram = bool(diagram.strip())
+    writeup = (study.get("writeupUrl") or "").strip()
 
-def evidence_list(study: dict) -> str:
-    """The study's third-party corroboration, as plain links a crawler can follow."""
-    links = study.get("evidence") or []
-    if not links:
-        return ""
-    items = "".join(
-        f'<li><a href="{e(link["url"])}" rel="noopener">{e(link["label"])}</a></li>' for link in links
+    # The crumbs and Previous/Next keep the booted page's own classes, as the stack
+    # chips do: the .prerendered document rules set type on headings and paragraphs
+    # only, so these rules style this copy too and these parts keep their look across
+    # the boot swap.
+    neighbours = _block(
+        *(
+            f'<a class="hl-card study__link{kind}" href="/work/{e(neighbour["slug"])}">'
+            f'<span class="study__link-label">{label}</span>'
+            f'<span class="study__link-title">{e(neighbour["title"])}</span></a>'
+            for label, kind, neighbour in (
+                ("Previous", "", previous),
+                ("Next", " study__link--next", following),
+            )
+            if neighbour is not None
+        )
     )
-    return f"<h2>Check it yourself</h2><ul>{items}</ul>"
+
+    return _block(
+        '<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a>'
+        '<span aria-hidden="true">/</span><a href="/#work">Selected work</a></nav>',
+        f"<h1>{e(study['title'])}</h1>",
+        f"<p>{e(_organisation(study))}</p>",
+        f"<p>{e(study.get('summary', ''))}</p>",
+        (
+            '<ul class="stack">\n'
+            + _block(*(f'<li class="tag">{e(item)}</li>' for item in stack))
+            + "\n</ul>"
+        )
+        if stack else "",
+        "<h2>The problem</h2>",
+        *(f"<p>{e(paragraph)}</p>" for paragraph in _paragraphs(study.get("problem"))),
+        "<h2>Outcome</h2>" if outcomes else "",
+        f"<ul>\n{_items(outcomes)}\n</ul>" if outcomes else "",
+        "<h2>What I did</h2>",
+        *(f"<p>{e(paragraph)}</p>" for paragraph in _paragraphs(study.get("approach"))),
+        # CaseStudyPage.razor's note, so the links cannot imply more than they prove.
+        "<h2>Check it yourself</h2>" if evidence else "",
+        "<p>Public pages this site does not control. They show the system is live "
+        "and who delivered it; the account above is what I did inside it.</p>" if evidence else "",
+        (
+            "<ul>\n"
+            + _block(
+                *(
+                    f'<li><a href="{e(link["url"])}" target="_blank" rel="noopener">'
+                    f"{e(link['label'])}</a></li>"
+                    for link in evidence
+                )
+            )
+            + "\n</ul>"
+        ) if evidence else "",
+        "<h2>Architecture</h2>" if has_diagram else "",
+        f'<pre class="visually-hidden">{e(_reading_copy(diagram))}</pre>' if has_diagram else "",
+        f'<p><a class="hl-btn hl-btn--primary hl-btn--sm" href="{e(writeup)}">'
+        "Read the full technical write-up</a></p>" if writeup else "",
+        f'<nav class="study__nav" aria-label="Other case studies">\n{neighbours}\n</nav>'
+        if neighbours else "",
+    )
+
+
+# --------------------------------------------------------------------------------------
+# /work/windoor-wizard-builder — the write-up, mirrored
+# --------------------------------------------------------------------------------------
+# The static mirror of Pages/WwbWriteup.razor. A case-study page is cv.json's record in
+# the page's grammar; this route's booted page is prose written in the Razor file
+# itself, so the same words are written here a second time, as for the style guide. A
+# deliberate duplicate, for the visitor whose runtime never boots and for every reader
+# that never runs it. Change both together: the doctest below fails when the two texts
+# drift apart.
+#
+# It follows the booted page's text, headings, links and order, and none of its looks
+# (WwbWriteup.razor.css is scoped and cannot reach a copy built here; the .prerendered
+# rules style it instead).
+
+
+def _text_words(markup: str) -> list[str]:
+    """The words of a page's text once its markup is stripped: what a mirror and the
+    Razor file it follows must share. Tags, Razor comments and aria-hidden spans drop
+    out, entities are read, and punctuation goes.
+
+    >>> _text_words('<p>It is <strong>wrong</strong>. <span aria-hidden="true">/</span> @* a note *@ Why?</p>')
+    ['It', 'is', 'wrong', 'Why']
+    """
+    text = re.sub(r"@\*.*?\*@", "", markup, flags=re.S)
+    text = re.sub(r'<span[^>]*aria-hidden="true"[^>]*>.*?</span>', "", text, flags=re.S)
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text))
+    return "".join(char if char.isalnum() else " " for char in text).split()
+
+
+def wwb_writeup_body() -> str:
+    """WwbWriteup.razor's article as a plain document, part by part and in order.
+
+    The h1 is the write-up's own, "Windoor Wizard Builder": it is what the booted page
+    shows, where cv.json's title for the study is the long one. The code is
+    preformatted text inside a scroll-x box (app.css), so its long lines scroll in the
+    box instead of widening a narrow page. The figure's five boxes are a list and the
+    Stack table a definition list of label and value, each in the booted page's reading
+    order. The words are the Razor file's: the copy is changed together with it.
+
+    >>> razor = (REPO_ROOT / "src/Cv.Web/Pages/WwbWriteup.razor").read_text(encoding="utf-8")
+    >>> article = razor[razor.index("<article"):razor.index("</article>")]
+    >>> _text_words(wwb_writeup_body()) == _text_words(article)
+    True
+    """
+    code = e(
+        "// There is deliberately NO decimal factory: a decimal entry point would invite\n"
+        "// rounding (Math.Round(483.5) == 484), destroying the very half-millimetre\n"
+        "// this type exists to preserve.\n"
+        "public readonly record struct Millimetres\n"
+        "{\n"
+        "    public int Tenths { get; }\n"
+        "\n"
+        "    public static Millimetres FromTenths(int tenths) => new(tenths);\n"
+        "    public static Millimetres FromMm(int wholeMm)   => new(wholeMm * 10);\n"
+        "}"
+    )
+    points = _block(
+        *(
+            _block(f"<dt>{e(term)}</dt>", f"<dd>{definition}</dd>")
+            for term, definition in (
+                (
+                    "The saw has width",
+                    "Every cut consumes kerf. A packer that ignores it produces arrangements "
+                    "that fit on paper and fail on the machine. Kerf is charged per placement, "
+                    "not once per bar, because it is consumed per cut.",
+                ),
+                (
+                    "It fails loudly",
+                    "A piece longer than a usable bar can never be cut, however the rest are "
+                    "arranged. Returning a best-effort arrangement would hand the shop floor a cut "
+                    "list that cannot be executed, so the operation fails and names the offending "
+                    "measurement.",
+                ),
+                (
+                    "Packing is deterministic",
+                    "The sort is stable, so ties keep their input order and two runs over the same "
+                    "order produce identical cut lists. A cut list is printed, taken to the machine, "
+                    "and cross-checked against the order. A packing that reshuffled between runs "
+                    "would make that check meaningless.",
+                ),
+                (
+                    "Nothing is hardcoded",
+                    "Bar length, end trim, saw kerf, and the minimum reusable offcut all arrive from "
+                    "the caller. A different workshop with a different saw is a configuration change.",
+                ),
+            )
+        )
+    )
+    boxes = _items(
+        [
+            "WWB.Api",
+            "WWB.Application\xa0·\xa0MediatR CQRS",
+            "WWB.Domain",
+            "WWB.Fabrication",
+            "WWB.Infrastructure",
+        ]
+    )
+    stack = _block(
+        *(
+            _block(f"<dt>{e(label)}</dt>", f"<dd>{value}</dd>")
+            for label, value in (
+                ("Backend", ".NET 10, Clean Architecture (Domain / Application / Infrastructure / Api)"),
+                ("Application", "MediatR, CQRS"),
+                ("Persistence", "EF Core, multi-tenant via <code>TenantId</code> global query filters"),
+                ("Auth", "JWT"),
+                ("Documents", "QuestPDF, Arabic right-to-left"),
+                ("Frontend", "Angular 18: standalone components, OnPush, NgRx Signals, Arabic RTL"),
+                ("Orchestration", ".NET Aspire (AppHost + ServiceDefaults)"),
+            )
+        )
+    )
+
+    return _block(
+        '<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a>'
+        '<span aria-hidden="true">/</span><a href="/#work">Selected work</a></nav>',
+        "<h1>Windoor Wizard Builder</h1>",
+        "<p>A personal project: SaaS for UPVC window and door workshops, with a cutting-optimization "
+        "engine validated against real workshop orders.</p>",
+        "<p>Egyptian UPVC window and door workshops run on WhatsApp, Excel, and paper. Quotes "
+        "are priced by hand. Cut lists are worked out per job. The profile offcuts that "
+        "decide whether a job is profitable are estimated.</p>",
+        "<p>The domain is specific: a frame deduction registry, bar nesting, and the glass "
+        "area and steel reinforcement that drive the real cost of a window. Without software "
+        "that models them, the hard part is still done on paper.</p>",
+        "<h2>How a length is stored</h2>",
+
+        "<p>The shop cuts half-millimeters. In 195 verified rows from real orders, "
+        "<strong>44 contained a half-millimeter cut</strong>: 483.5mm, not 483 and not 484. "
+        "A cut list that rounds produces a window that does not fit, and the error is "
+        "discovered after the profile has been cut.</p>",
+        # What the booted page's code window carries in its bar: the namespace tag and
+        # the file name.
+        '<p class="mono">WWB.Fabrication · Millimetres.cs</p>',
+        # The code scrolls inside its own box, so a narrow page never scrolls sideways.
+        # The box is a focusable, named region: a keyboard reader must be able to reach
+        # that scroll (axe-core: scrollable-region-focusable).
+        f'<div class="scroll-x" role="region" aria-label="Millimetres.cs source code" tabindex="0">'
+        f"<pre>{code}</pre></div>",
+        "<p>Every length in the model either originates as whole millimeters (an opening "
+        "measurement, a seed delta) or as the exact result of integer arithmetic on tenths. "
+        "There is no legitimate path from a decimal into the model, and providing one would "
+        "create an entry point through which rounding could reach the domain silently.</p>",
+        "<p>The type has no constructor or factory for a decimal, so a rounded length "
+        "cannot be created.</p>",
+        "<h2>Bar nesting: bin packing, with a saw</h2>",
+        "<p>A window frame is cut from stock bars of fixed length, and profile is the dominant "
+        "material cost. Deciding how to lay pieces onto bars is one-dimensional bin packing, "
+        "which is NP-hard, so the engine uses First-Fit-Decreasing: a well-understood "
+        "heuristic with a known worst-case bound.</p>",
+        f"<dl>\n{points}\n</dl>",
+        "<h2>Merging two systems into one bounded context</h2>",
+        "<p>The two halves were built separately and each lacked what the other had. The SaaS "
+        "shell had authentication, multi-tenancy, quotes, orders, and Arabic RTL PDF output, "
+        "but its pricing engine was <strong>hollow</strong>. The quote calculation was stubbed. "
+        "The fabrication engine <em>was</em> that missing calculation, verified against real "
+        "orders, but it had no tenancy and no persistence beyond JSON files.</p>",
+        # The figure: five boxes, top to bottom and left to right as the booted page lays
+        # them out, then its caption. The arrow between the rows is decoration.
+        "<figure>\n"
+        f"<ul>\n{boxes}\n</ul>\n"
+        "<figcaption>tenant isolation via EF Core global query filters</figcaption>\n"
+        "</figure>",
+        "<p>The engine became a <strong>bounded context inside the SaaS</strong>. The fabrication "
+        "calculations always run in the context of a quote belonging to a tenant, they share that "
+        "transaction, and they have no independent lifecycle.</p>",
+        "<p>Multi-tenancy is enforced through EF Core global query filters on "
+        "<code>TenantId</code>. EF Core applies the filter itself, so no query depends on "
+        "somebody remembering the tenant. A convention of hand-written <code>WHERE</code> "
+        "clauses fails the first time somebody forgets. The system holds one workshop's pricing "
+        "against its competitors', so tenant isolation is a security property.</p>",
+        "<h2>Checked against real orders</h2>",
+        "<p>Its output is <strong>checked against real orders</strong> from a working "
+        "workshop. The merged solution carries <strong>491 passing unit tests</strong>.</p>",
+        "<p>Alongside those, 72 tests are held deliberately red as the integration specification. "
+        "After restructuring, those 72 failed, all of them value assertions against the SaaS's "
+        "stubbed pricing service. None were &quot;type not found&quot; errors, which is what a bad "
+        "copy of the engine would produce. The failures were pre-existing and <em>diagnostic</em>, "
+        "specifying exactly which multipliers the real engine must satisfy once wired in. They were "
+        "kept failing and documented as the acceptance criteria for integration.</p>",
+        "<h2>Stack</h2>",
+        f"<dl>\n{stack}\n</dl>",
+
+        '<p><a href="/#work">← Back to selected work</a></p>',
+    )
 
 
 # --------------------------------------------------------------------------------------
@@ -1094,9 +2007,13 @@ def person_schema(cv: dict, base_url: str) -> dict:
 
     knows_about = [skill for group in cv.get("skillGroups", []) for skill in group["skills"]]
 
+    # One entry per institution, in first-mention order: two diplomas from one academy
+    # are one place the person studied at, not two.
     alumni = [
-        {"@type": "EducationalOrganization", "name": entry["institution"]}
-        for entry in cv.get("education", [])
+        {"@type": "EducationalOrganization", "name": institution}
+        for institution in dict.fromkeys(
+            entry["institution"] for entry in cv.get("education", [])
+        )
     ]
 
     current = next(
@@ -1133,6 +2050,15 @@ def person_schema(cv: dict, base_url: str) -> dict:
 
 
 def breadcrumbs(base_url: str, trail: list[tuple[str, str]]) -> dict:
+    def item(path: str) -> str:
+        # A fragment is an anchor on the home page, so its address is the home address
+        # plus the fragment. Without this rule "Selected work" (#work) came out as the
+        # bare home address, the same item "Home" is.
+        if path.startswith("#"):
+            return f"{base_url}/{path}"
+
+        return route_address(base_url, path)
+
     return {
         "@type": "BreadcrumbList",
         "itemListElement": [
@@ -1140,7 +2066,7 @@ def breadcrumbs(base_url: str, trail: list[tuple[str, str]]) -> dict:
                 "@type": "ListItem",
                 "position": index,
                 "name": name,
-                "item": f"{base_url}/{path}".rstrip("/") if path else base_url + "/",
+                "item": item(path),
             }
             for index, (name, path) in enumerate(trail, start=1)
         ],
@@ -1150,6 +2076,82 @@ def breadcrumbs(base_url: str, trail: list[tuple[str, str]]) -> dict:
 # --------------------------------------------------------------------------------------
 # Route table — the single source for prerendering, the sitemap and llms.txt
 # --------------------------------------------------------------------------------------
+
+# Search results cut a title at roughly sixty characters; verify_routes_are_distinct
+# fails any route title past this limit.
+TITLE_MAX_CHARS = 70
+TITLE_SEPARATOR = " - "
+
+# A meta description is read in about this many characters before the interface cuts it.
+DESCRIPTION_MAX_CHARS = 160
+
+# A sentence ends at a period, a question mark or an exclamation mark that is followed by
+# the end of the text or by a space and an uppercase letter.
+_SENTENCE_END_RE = re.compile(r"[.?!](?=\s+[A-Z]|\s*$)")
+
+
+def split_sentences(summary: str) -> list[str]:
+    """Split prose into sentences. A period inside a name does not end one.
+
+    >>> split_sentences("Re-architected a Temporal.io orchestrator. Cut the cycle to 3 days.")
+    ['Re-architected a Temporal.io orchestrator.', 'Cut the cycle to 3 days.']
+
+    >>> split_sentences("Shipped it.")
+    ['Shipped it.']
+    """
+    sentences: list[str] = []
+    start = 0
+    for end in _SENTENCE_END_RE.finditer(summary):
+        sentence = summary[start:end.end()].strip()
+        if sentence:
+            sentences.append(sentence)
+        start = end.end()
+
+    tail = summary[start:].strip()
+    if tail:
+        sentences.append(tail)
+
+    return sentences
+
+
+def leading_sentences(summary: str, limit: int = DESCRIPTION_MAX_CHARS) -> str:
+    """Whole sentences from the start of the summary, up to `limit` characters.
+
+    A description is cut by the reader's interface, never by the writer: sentences are
+    added while they fit, and at least one is kept however long it is.
+
+    >>> leading_sentences("First one. Second, longer. Third.", 26)
+    'First one. Second, longer.'
+    """
+    sentences = split_sentences(summary)
+    description = sentences[0] if sentences else ""
+    for sentence in sentences[1:]:
+        if len(description) + 1 + len(sentence) > limit:
+            break
+        description = f"{description} {sentence}"
+
+    return description
+
+
+def home_title(name: str, profile_title: str) -> str:
+    """The home page's title, by the rule Home.razor applies after boot.
+
+    The profile title's dash becomes a middle dot, because the dash is the separator
+    between the name and the title. While the string runs past the limit its last
+    segment goes, first at " & ", then at the dot. Both files hold this one rule so the
+    saved page and the booted page show the same string in the tab.
+
+    >>> home_title("Bahaa Aldeen Mohamed", "Senior .NET Engineer — Legacy Modernization & Backend Systems")
+    'Bahaa Aldeen Mohamed - Senior .NET Engineer · Legacy Modernization'
+    """
+    title = f"{name}{TITLE_SEPARATOR}{profile_title.replace('—', '·')}"
+    while len(title) > TITLE_MAX_CHARS:
+        cut = max(title.rfind(" & "), title.rfind(" · "))
+        if cut < 0:
+            break
+        title = title[:cut]
+
+    return title
 
 
 def build_routes(
@@ -1163,8 +2165,9 @@ def build_routes(
     routes = [
         Route(
             path="",
-            title=f"{name} — Senior .NET Engineer · Legacy Modernization",
-            description=cv["summary"],
+            title=home_title(name, profile["title"]),
+            description=leading_sentences(cv["summary"]),
+            og_type="profile",
             # The hero and marquee are full-bleed; they ride ahead of the measured
             # document so the static first viewport matches the booted one.
             pre_body=home_pre_body(cv),
@@ -1181,13 +2184,16 @@ def build_routes(
         ),
         Route(
             path="cv",
-            title=f"{name} — CV",
+            title=f"{name} - CV",
             description=(
                 f"The printable, ATS-readable CV for {name}: {profile['title']}. "
                 "Experience, skills, education, certifications and awards."
             ),
+            # PrintCv.razor's own order: the action row, then the document.
+            pre_body=cv_action_row(),
             body=cv_body(cv),
             json_ld=[breadcrumbs(base_url, [("Home", ""), ("CV", "cv")])],
+            site_chrome=False,
         ),
     ]
 
@@ -1208,26 +2214,35 @@ def build_routes(
         # version of that, rather than a truncation that reads like a mistake.
         short_title = study.get("shortTitle") or study["title"]
 
-        routes.append(
-            Route(
-                path=path,
-                title=f"{short_title} — {name}",
-                description=study.get("summary", "")[:300],
-                body=case_study_body(study),
-                json_ld=[
-                    breadcrumbs(
-                        base_url,
-                        [("Home", ""), ("Selected work", ""), (study["title"], path)],
-                    ),
-                    {
-                        "@type": "TechArticle",
-                        "headline": study["title"],
-                        "description": study.get("summary", ""),
-                        "author": {"@id": f"{base_url}/#person"},
-                    },
-                ],
-            )
+        # The page the app serves at this address. Where the study has a write-up, it
+        # is the write-up page (WwbWriteup.razor) and not CaseStudyPage.razor, so the
+        # saved page follows that one, and the h1 on it is the short title: the
+        # JSON-LD headline names what the page itself shows.
+        has_writeup = bool((study.get("writeupUrl") or "").strip())
+
+        route = Route(
+            path=path,
+            title=f"{short_title} - {name}",
+            description=study.get("summary", "")[:300],
+            body=wwb_writeup_body() if has_writeup else case_study_body(cv, study),
+            # The JSON-LD below calls the page a TechArticle; the Open Graph type agrees.
+            og_type="article",
         )
+        route.json_ld = [
+            breadcrumbs(
+                base_url,
+                [("Home", ""), ("Selected work", "#work"), (study["title"], path)],
+            ),
+            {
+                "@type": "TechArticle",
+                "headline": short_title if has_writeup else study["title"],
+                "description": study.get("summary", ""),
+                "author": {"@id": f"{base_url}/#person"},
+                # The article is about work; this says which page holds it.
+                "mainEntityOfPage": {"@type": "WebPage", "@id": route.url.format(base=base_url)},
+            },
+        ]
+        routes.append(route)
 
     # One page for every recommendation. Derived from the data file like the case
     # studies, so publishing a testimonial publishes its place here with no new code.
@@ -1238,7 +2253,7 @@ def build_routes(
     routes.append(
         Route(
             path="testimonials",
-            title=f"Testimonials — {name}",
+            title=f"Testimonials - {name}",
             description=(
                 f"Recommendations for {name} from colleagues and collaborators, "
                 "each attributed to the person who wrote it."
@@ -1271,11 +2286,11 @@ def build_routes(
     routes.append(
         Route(
             path="404",
-            title=f"Page not found — {name}",
+            title=f"Page not found - {name}",
             description="That page does not exist on this site.",
             # The router console mirrors NotFound.razor with one difference: at
-            # prerender time there is no requested path to show, so the open
-            # line carries a generic placeholder instead. Change both together.
+            # prerender time there is no requested path to show, so the open line
+            # says in plain words what the router was asked for. Change both together.
             body=(
                 "<h1>Page not found</h1>"
                 "<p>Nothing lives at this address. Try the "
@@ -1285,7 +2300,7 @@ def build_routes(
                 '<div class="hl-window__dots"><i></i><i></i><i></i></div>'
                 '<span class="hl-window__title">router</span></div>'
                 '<div class="hl-window__log notfound__log">'
-                '<p class="hl-window__line hl-window__line--cmd">open &lt;this page&gt;</p>'
+                '<p class="hl-window__line hl-window__line--cmd">open the page you asked for</p>'
                 '<p class="hl-window__line notfound__warn">route not found</p>'
                 '<p class="hl-window__line hl-window__line--accent">◆ try one of these</p>'
                 '<p class="hl-window__line notfound__route"><a href="/">/</a></p>'
@@ -1307,9 +2322,17 @@ def build_routes(
 # The shell's own tags, which every route replaces with its own.
 TITLE_RE = re.compile(r"<title>.*?</title>", re.DOTALL)
 DESCRIPTION_RE = re.compile(r'<meta\s+name="description"[^>]*>')
+OG_TYPE_RE = re.compile(r'<meta\s+property="og:type"[^>]*>')
 OG_TITLE_RE = re.compile(r'<meta\s+property="og:title"[^>]*>')
 OG_DESCRIPTION_RE = re.compile(r'<meta\s+property="og:description"[^>]*>')
 OG_URL_RE = re.compile(r'<meta\s+property="og:url"[^>]*>')
+OG_IMAGE_ALT_RE = re.compile(r'<meta\s+property="og:image:alt"[^>]*>')
+TWITTER_TITLE_RE = re.compile(r'<meta\s+name="twitter:title"[^>]*>')
+TWITTER_DESCRIPTION_RE = re.compile(r'<meta\s+name="twitter:description"[^>]*>')
+TWITTER_IMAGE_ALT_RE = re.compile(r'<meta\s+name="twitter:image:alt"[^>]*>')
+# The og:url line whole, indentation and line break included: the 404 page drops the tag
+# rather than leaving an empty line where it stood.
+OG_URL_LINE_RE = re.compile(r'[ \t]*<meta\s+property="og:url"[^>]*>[ \t]*\n')
 # The shell's #app contains the loading spinner and a loading-text div before its own
 # closing tag. A non-greedy `.*?</div>` here would stop at the loading-text div's
 # closing tag instead of #app's, nesting the prerendered content INSIDE the loading
@@ -1352,15 +2375,20 @@ VERSIONED_ASSETS = [
 # and the theme button are the only site chrome a reader has.
 #
 # This is the one deliberate duplication between C# and this script. When the layout's
-# nav or theme button changes, change them here too; both sides carry comments pointing
-# at the other. The classes (site-header, site-nav, theme-toggle) are styled by app.css
-# and the kit's .hl-* classes by hairline.css, both inlined into the same pages, so the
-# chrome looks identical before and after boot — and Blazor replaces the whole block
-# when it takes over.
+# nav, theme button or footer changes, change them here too; both sides carry comments
+# pointing at the other. The classes (site-header, site-nav, theme-toggle) are styled by
+# app.css and the kit's .hl-* classes by hairline.css, both inlined into the same pages,
+# so the chrome looks identical before and after boot — and Blazor replaces the whole
+# block when it takes over.
+#
+# Each label names the heading its section shows, as far as one short word can:
+# "Experience" is the timeline's own heading. "Credentials" stays for the section headed
+# "Recognition, education, and certifications", which has no one word of its own and
+# whose anchor is #credentials.
 NAV_LINKS = (
     ("/#work", "Work"),
     ("/#skills", "Skills"),
-    ("/#timeline", "Timeline"),
+    ("/#timeline", "Experience"),
     ("/#credentials", "Credentials"),
     ("/testimonials", "Testimonials"),
     ("/cv", "CV"),
@@ -1373,18 +2401,47 @@ NAV_LINKS_WITHOUT_TESTIMONIALS = tuple(
 )
 
 
-def static_shell_header(cv: dict, include_testimonials: bool) -> str:
+def static_main_href(path: str) -> str:
+    """The in-page address of a route's own main element: MainLayout.razor's MainHref.
+
+    Under <base href="/" /> a bare "#main" resolves to the home page, so from any other
+    route the skip link and "Back to top" opened the home page instead of staying where
+    they are. The root is "/", the 404 page is the file 404.html, and every other route
+    is served at its slashed address.
+
+    >>> static_main_href("")
+    '/#main'
+    >>> static_main_href("work/legacy-modernization")
+    '/work/legacy-modernization/#main'
+    >>> static_main_href("404")
+    '/404.html#main'
+    """
+    page = "/404.html" if path == "404" else (f"/{path}/" if path else "/")
+    return f"{page}#main"
+
+
+def static_shell_header(cv: dict, path: str, include_testimonials: bool) -> str:
     """
     The pre-boot chrome, duplicated from MainLayout.razor (see the note above):
-    the kit's fixed .hl-header bar with the wordmark (name + short title), nav,
-    theme switch and the CV pill inside .hl-container.
+    the skip link, then the kit's fixed .hl-header bar with the wordmark (name +
+    short title), nav, theme switch and the CV pill inside .hl-container.
 
     The theme control is the same switch: tap toggles (delegated click in the shell's
     inline script), drag is added by that script after first paint. aria-checked is
     painted by paintStaticThemeButtons in index.html; the knob's side and icon are
     pure CSS state in app.css, so this markup and the Blazor render stay identical on
-    the one control that switches the whole palette. The skip link lands on #main,
-    which render() puts on the prerendered block.
+    the one control that switches the whole palette.
+
+    Two things follow the layout's own order and names. The nav comes before the
+    switch, as it does in MainLayout.razor: that is the reading and Tab order on wide
+    screens, where app.css draws the switch last. And the nav carries aria-label
+    "Main", because the page holds other navigation elements (Footer, Contact, the
+    crumbs) and an unnamed one beside them says nothing about which list it is.
+
+    The skip link lands on this route's own main element, the id render() gives it. Its
+    href is built from the route's path (static_main_href): without script it is a plain
+    link to that element on the same page. After boot MainLayout.razor's own skip link
+    takes over, and it is the one that moves focus to main.
     """
     links = NAV_LINKS if include_testimonials else NAV_LINKS_WITHOUT_TESTIMONIALS
     # The CV item is the bar's one primary pill; every other item is a plain link.
@@ -1399,11 +2456,12 @@ def static_shell_header(cv: dict, include_testimonials: bool) -> str:
     title = cv["profile"]["title"]
     short_title = title.split("—")[0].strip() if title else ""
     return (
-        '<a class="skip-link" href="#main">Skip to content</a>'
+        f'<a class="skip-link" href="{e(static_main_href(path))}">Skip to content</a>'
         '<header class="site-header hl-header">'
         '<div class="hl-container header-capsule">'
         f'<a class="site-header__name" href="/">{e(cv["profile"]["name"])}'
         f'<span class="site-header__title">{e(short_title)}</span></a>'
+        f'<nav class="site-nav" aria-label="Main">{nav}</nav>'
         '<button type="button" class="theme-toggle" role="switch" aria-checked="false" '
         'data-static-theme-toggle aria-label="Switch theme" title="Switch theme">'
         '<span class="theme-toggle__track" aria-hidden="true">'
@@ -1417,8 +2475,47 @@ def static_shell_header(cv: dict, include_testimonials: bool) -> str:
         'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>'
         "</span></span></button>"
-        f'<nav class="site-nav">{nav}</nav>'
         "</div></header>"
+    )
+
+
+def static_shell_footer(cv: dict, path: str) -> str:
+    """
+    The pre-boot footer, duplicated from MainLayout.razor (see the note above): who and
+    where in one cell, the closing links in another, on the kit's ruled grid.
+
+    The links are the ones a reader finishes with, the GitHub and LinkedIn profiles
+    among them, so they are on every saved page and not only after boot. "Back to top"
+    shares the skip link's address (static_main_href): a plain fragment link without
+    script. MainLayout.razor takes the click over and focuses main; before that this
+    link does what any fragment link does. No script otherwise: the kit's classes and
+    app.css carry the look, and Blazor replaces the whole block on boot.
+    """
+    profile = cv["profile"]
+    links = [
+        f'<a class="site-footer__email" href="mailto:{e(profile["email"])}">{e(profile["email"])}</a>'
+    ]
+    for key, label in (("gitHub", "GitHub"), ("linkedIn", "LinkedIn")):
+        address = (profile.get(key) or "").strip()
+        if address:
+            links.append(f'<a href="{e(address)}">{label}</a>')
+    links.append('<a href="/cv">CV</a>')
+    links.append('<a href="/styleguide">Style guide</a>')
+    links.append(f'<a href="{e(static_main_href(path))}">Back to top</a>')
+
+    return (
+        '<footer class="site-footer"><div class="hl-container">'
+        '<div class="hl-grid site-footer__grid">'
+        '<p class="hl-cell site-footer__who">'
+        f'<span class="site-footer__name">{e(profile["name"])}</span>'
+        f'<span class="site-footer__title">{e(profile["title"])}</span>'
+        f'<span class="site-footer__loc">{e(profile["location"])}</span>'
+        "</p>"
+        # A line break between the links: textContent runs them together otherwise.
+        f'<nav class="hl-cell site-footer__links" aria-label="Footer">'
+        f"{_block(*links)}"
+        "</nav>"
+        "</div></div></footer>"
     )
 
 
@@ -1483,6 +2580,41 @@ def asset_versions(publish: Path) -> dict[str, str]:
             versions[asset] = digest
 
     return versions
+
+
+def write_manifest_description(path: Path, description: str) -> None:
+    """Put the summary's first sentence into the published manifest.
+
+    The source manifest (wwwroot/manifest.webmanifest) carries the same sentence by hand,
+    for `dotnet run` alone. A published build derives it from cv.json instead, so the two
+    cannot drift past each other. The file goes back in the source's own layout (two-space
+    indent, one closing newline, the line endings it came with), so a build whose summary
+    did not change rewrites it byte for byte.
+    """
+    if not path.exists() or not description:
+        return
+
+    raw = path.read_bytes()
+    manifest = json.loads(raw.decode("utf-8"))
+    manifest["description"] = description
+    text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+    if b"\r\n" in raw:
+        text = text.replace("\n", "\r\n")
+    path.write_bytes(text.encode("utf-8"))
+
+
+# The compressed twins `dotnet publish` writes beside three files this script rewrites.
+# They keep the shell from before prerendering and the worker and manifest from before
+# their stamping, so a host that served one would hand out the stale copy. GitHub Pages
+# ignores them and compresses on its own; nothing on the site asks for them.
+STALE_SIDECARS = (
+    "index.html.gz",
+    "index.html.br",
+    "service-worker.js.gz",
+    "service-worker.js.br",
+    "manifest.webmanifest.gz",
+    "manifest.webmanifest.br",
+)
 
 
 # The two heaviest files in the boot payload, by far: the WebAssembly runtime and the
@@ -1621,6 +2753,7 @@ def render(
     contact_dock: str = "",
     sw_registration: str = "",
     kit_css: str = "",
+    shell_footer: str = "",
 ) -> str:
     url = route.url.format(base=base_url)
     page = version_asset_urls(shell, versions or {})
@@ -1638,9 +2771,42 @@ def render(
         page,
         count=1,
     )
-    page = OG_URL_RE.sub(lambda _: f'<meta property="og:url" content="{e(url)}" />', page, count=1)
+    page = OG_TYPE_RE.sub(
+        lambda _: f'<meta property="og:type" content="{e(route.og_type)}" />', page, count=1
+    )
 
-    head_additions = (preloads or []) + [f'<link rel="canonical" href="{e(url)}" />']
+    # GitHub Pages answers every unknown address with the 404 page, so none of them is
+    # its own: a canonical or an og:url there would name /404 as the page for all of them.
+    not_found = route.path == "404"
+    if not_found:
+        page = OG_URL_LINE_RE.sub("", page, count=1)
+    else:
+        page = OG_URL_RE.sub(
+            lambda _: f'<meta property="og:url" content="{e(url)}" />', page, count=1
+        )
+
+    # One preview image serves the whole site. What it shows is the page, so its alt text
+    # is the route's title, the string og:title carries; X reads the same text for its card.
+    page = OG_IMAGE_ALT_RE.sub(
+        lambda _: f'<meta property="og:image:alt" content="{e(route.title)}" />', page, count=1
+    )
+    page = TWITTER_TITLE_RE.sub(
+        lambda _: f'<meta name="twitter:title" content="{e(route.title)}" />', page, count=1
+    )
+    page = TWITTER_DESCRIPTION_RE.sub(
+        lambda _: f'<meta name="twitter:description" content="{e(route.description)}" />',
+        page,
+        count=1,
+    )
+    page = TWITTER_IMAGE_ALT_RE.sub(
+        lambda _: f'<meta name="twitter:image:alt" content="{e(route.title)}" />', page, count=1
+    )
+
+    # A copy per route: the same preloads list is passed in for every one of them.
+    head_additions = list(preloads or [])
+    if not not_found:
+        head_additions.append(f'<link rel="canonical" href="{e(url)}" />')
+
     if not route.indexable:
         head_additions.append('<meta name="robots" content="noindex" />')
 
@@ -1675,15 +2841,28 @@ def render(
     # applies to the static copy exactly as it does after boot; the home route's
     # full-bleed hero (pre_body) rides ahead of the measured .prerendered document.
     if route.body or route.pre_body:
+        # The main element as the page's own layout renders it, tabindex included: it
+        # is the skip link's target here, and FocusOnNavigate's (App.razor) once Blazor
+        # is up. The CV page has no header, and .cv-main lifts the header's clearance.
+        main_class = "" if route.site_chrome else ' class="cv-main"'
+        # The CV's wrapper carries a second class, for app.css to tell that copy apart
+        # from the measured document every other route gets. Both classes are needed:
+        # boot.js holds a saved page on screen only while it finds a .prerendered block,
+        # so a wrapper named prerendered--cv alone would drop /cv into the loading
+        # placeholder at boot.
+        wrapper = "prerendered" if route.site_chrome else "prerendered prerendered--cv"
+
         def replace_app(match: re.Match[str]) -> str:
             return (
                 f"{match.group(1)}{match.group(2)}"
                 f"{shell_header}"
-                f'\n<main id="main">{route.pre_body}'
+                f'\n<main id="main"{main_class} tabindex="-1">{route.pre_body}'
                 # id="main" is the skip link's target: the static shell carries the
                 # same link MainLayout.razor does, and this block is its destination
                 # until Blazor's own <main id="main"> replaces everything here.
-                f'<div class="prerendered">{route.body}</div></main>'
+                f'<div class="{wrapper}">{route.body}</div></main>'
+                # MainLayout.razor's order: main, the footer, the dock.
+                f"{shell_footer}"
                 # The dock is position:fixed, so its DOM home is arbitrary; it rides
                 # inside #app because Blazor replaces that block wholesale on boot.
                 f"{contact_dock}"
@@ -1748,7 +2927,7 @@ def write_llms_txt(cv: dict, routes: list[Route], base_url: str, out: Path) -> N
     # with a dash rather than wrapped again.
     location = profile["location"]
     if profile.get("timezone"):
-        location += f" — {profile['timezone']}"
+        location += f" - {profile['timezone']}"
 
     contact = [
         f"- Location: {location}",
@@ -1817,6 +2996,12 @@ def main() -> int:
         else []
     )
 
+    # The manifest's description is the summary's first sentence. Written before
+    # asset_versions() hashes the folder, so the manifest's ?v= covers the text this build
+    # derived rather than the one the publish step copied.
+    sentences = split_sentences(cv["summary"])
+    write_manifest_description(publish / "manifest.webmanifest", sentences[0] if sentences else "")
+
     versions = asset_versions(publish)
     preloads = boot_preloads(publish)
 
@@ -1879,12 +3064,24 @@ def main() -> int:
         else []
     )
 
-    shell_header = static_shell_header(cv, include_testimonials=bool(testimonials))
-    contact_dock = static_contact_dock(cv)
+    # The saved page carries the chrome its booted page has. Every route renders with
+    # MainLayout.razor; the printable CV renders with EmptyLayout and gets none of it,
+    # so the boot swap takes no header, dock or footer away there. The header's skip
+    # link and the footer's "Back to top" name the route's own main element, so both
+    # are built per route.
     routes = build_routes(cv, base_url, testimonials)
 
     for route in routes:
-        page = render(route, shell, base_url, versions, preloads, app_css, shell_header, contact_dock, sw_registration, kit_css)
+        if route.site_chrome:
+            shell_header = static_shell_header(cv, route.path, include_testimonials=bool(testimonials))
+            shell_footer = static_shell_footer(cv, route.path)
+            dock = static_contact_dock(cv)
+        else:
+            shell_header = shell_footer = dock = ""
+        page = render(
+            route, shell, base_url, versions, preloads, app_css,
+            shell_header, dock, sw_registration, kit_css, shell_footer,
+        )
 
         if route.path == "":
             target = publish / "index.html"
@@ -1903,6 +3100,9 @@ def main() -> int:
     write_robots(base_url, publish / "robots.txt")
     write_llms_txt(cv, routes, base_url, publish / "llms.txt")
     print("  sitemap.xml, robots.txt, llms.txt")
+
+    for stale in STALE_SIDECARS:
+        (publish / stale).unlink(missing_ok=True)
 
     if versions:
         print("  versioned: " + ", ".join(f"{a}?v={v}" for a, v in versions.items()))
@@ -1927,7 +3127,9 @@ def verify(routes: list[Route], publish: Path) -> int:
             print(f"  {failure}", file=sys.stderr)
         return 1
 
-    print(f"\nOK    {len(routes)} routes, each with its own title, description and canonical.")
+    # The 404 page has no canonical: it is served for every unknown address, so none is its own.
+    print(f"\nOK    {len(routes)} routes, each with its own title and description; a canonical "
+          "on every page that has an address of its own.")
     return 0
 
 

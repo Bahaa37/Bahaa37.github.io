@@ -65,6 +65,10 @@ src/Cv.Application/   Derived values, validation, serialization.
 src/Cv.Web/           Blazor WebAssembly host, components, cv.json.
 tests/Cv.Tests/       Unit tests, including tests over the real cv.json.
 _tools/               ATS check, PDF generation, local publish server.
+                      prerender.py writes a page per route. make_icons.py and
+                      make_og_image.py render the committed icons and link preview.
+                      sync_kit.py copies in the design kit. site_audit.py crawls a
+                      published folder and reports broken links, images and pages.
 ```
 
 ## Running it
@@ -77,6 +81,7 @@ dotnet run --project src/Cv.Web/Cv.Web.csproj     # → http://localhost:5046
 The full publish path — the same steps CI runs, in the same order:
 
 ```bash
+# Delete publish/wwwroot/index.html before a second run: prerender.py refuses a shell that is already prerendered.
 dotnet publish src/Cv.Web/Cv.Web.csproj -c Release -o publish
 
 # Render the CV from the build that is about to ship, and gate it on text extraction.
@@ -89,6 +94,10 @@ python _tools/prerender.py  publish/wwwroot --base-url https://bahaa37.github.io
 python _tools/serve_publish.py 5210 publish/wwwroot
 ```
 
+`python _tools/site_gate.py build` runs the same steps in one command, and it
+deletes the old `publish/wwwroot` first. `python _tools/site_gate.py audit` then
+crawls the result, without requesting any off-site link.
+
 The order matters: the prerenderer refuses to finish unless the CV it links to is in the
 published output. Needs `playwright` and `pypdf`, plus `python -m playwright install
 chromium`.
@@ -99,4 +108,6 @@ runs it again on `main` and deploys. Nothing publishes if a gate fails.
 ## Contact
 
 [Bahaa.dev.net@gmail.com](mailto:Bahaa.dev.net@gmail.com) ·
-[LinkedIn](https://linkedin.com/in/bahaamohamed-dev)
+[LinkedIn](https://linkedin.com/in/bahaamohamed-dev) ·
+[GitHub](https://github.com/Bahaa37) ·
+[bahaa37.github.io](https://bahaa37.github.io)
