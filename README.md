@@ -96,7 +96,9 @@ python _tools/serve_publish.py 5210 publish/wwwroot
 
 `python _tools/site_gate.py build` runs the same steps in one command, and it
 deletes the old `publish/wwwroot` first. `python _tools/site_gate.py audit` then
-crawls the result, without requesting any off-site link.
+crawls the result, without requesting any off-site link. It also holds the
+statistics script back, because from a test address its server refuses the send,
+and lists that under "unchecked".
 
 The order matters: the prerenderer refuses to finish unless the CV it links to is in the
 published output. Needs `playwright` and `pypdf`, plus `python -m playwright install

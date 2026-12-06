@@ -41,6 +41,14 @@ places: the links are never handed to the request, and the one function that
 requests an address refuses it again. The pages themselves still load what they
 embed, the Google Fonts stylesheet among it.
 
+Statistics scripts are held back. The published pages carry the Cloudflare
+beacon when the Pages workflow sets its token, and from a test address that
+server refuses the send: Chromium prints the refusal as a console error on every
+route, which says nothing about the site. The audit refuses the beacon's
+requests before they leave the machine, ignores what the page prints about
+them, and lists the refusal once under "unchecked", so it is never mistaken for
+a clean run. HELD_BACK_HOSTS names the hosts.
+
 Problems, by kind: link, image, diagram, overflow and prerender as described
 above; console for an error the page printed, pageerror for an uncaught
 exception, request for anything that answered 400 or more, failed on this site,
@@ -111,6 +119,14 @@ PRERENDER_FILE = "_tools/prerender.py"
 SHELL_FILE = "src/Cv.Web/wwwroot/index.html"
 DIAGRAM_JS_FILE = "src/Cv.Web/wwwroot/js/diagram-interop.js"
 CV_DATA_FILE = "src/Cv.Web/wwwroot/data/cv.json"
+
+# Statistics scripts the audit holds back (see the module docstring). The pattern
+# matches an address on one of these hosts, or on a subdomain of one.
+HELD_BACK_HOSTS = ("cloudflareinsights.com",)
+HELD_BACK_URL = re.compile(
+    r"^https?://(?:[a-z0-9-]+\.)*(?:" + "|".join(re.escape(host) for host in HELD_BACK_HOSTS) + r")(?:[/:?#]|$)",
+    re.IGNORECASE,
+)
 
 # The published-site server, reused as it is. No bytecode is written into _tools.
 sys.dont_write_bytecode = True
@@ -557,6 +573,23 @@ class Auditor:
         self.local_host = f"localhost:{self.server.server_address[1]}"
         self.base = f"http://{self.local_host}"
 
+    def hold_back(self, intercepted) -> None:
+        """Refuse a statistics script's request, and note it so the refusal is never mistaken for a clean run."""
+        request = intercepted.request
+        try:
+            page = request.frame.url
+        except PlaywrightError:
+            page = ""  # a request that came from no frame
+        self.note_unchecked(
+            f"the statistics script on {urlparse(request.url).netloc} was held back and not checked: "
+            "from a test address its server refuses the send, which is no fault of the site",
+            self.shown(page) if page.startswith("http") else "",
+        )
+        try:
+            intercepted.abort("blockedbyclient")
+        except PlaywrightError:
+            pass  # the page is already gone; what was held back is noted
+
     def open_page(self, context, route: str, state: str):
         """A new page whose console, errors, responses and failed requests are kept for the route."""
         events = {"console": [], "pageerror": [], "answered": [], "failed": [], "warnings": []}
@@ -566,6 +599,9 @@ class Auditor:
         def on_console(msg) -> None:
             try:
                 text = msg.text
+                location = msg.location or {}
+                if HELD_BACK_URL.match(location.get("url", "")) or any(host in text.lower() for host in HELD_BACK_HOSTS):
+                    return  # a held-back statistics script; the refusal is noted once for the whole audit
                 if msg.type == "warning" and text.startswith("Diagram rendering unavailable"):
                     events["warnings"].append(text)  # why a diagram fell back to its source
                     return
@@ -575,16 +611,17 @@ class Auditor:
                     return  # the response itself is reported as a request problem
                 if text.startswith("Uncaught"):
                     return  # the same exception arrives as a page error
-                location = msg.location or {}
                 events["console"].append((text, f"{location.get('url', '')}:{location.get('lineNumber', 0)}"))
             except Exception as error:  # the crawler's own listener must not take the crawl down silently
                 self.note_unchecked(f"a console message could not be read ({error!r})", route)
 
         def on_response(response) -> None:
-            if response.status >= 400:
+            if response.status >= 400 and not HELD_BACK_URL.match(response.url):
                 events["answered"].append((response.status, response.url))
 
         def on_request_failed(request) -> None:
+            if HELD_BACK_URL.match(request.url):
+                return  # held back on purpose; that is noted once for the whole audit
             failure = request.failure or ""
             if "ERR_ABORTED" in failure:
                 return  # the page cancelled the request itself; that is not an answer
@@ -1023,6 +1060,8 @@ class Auditor:
                 try:
                     self.booted_context = self.browser.new_context(service_workers="block", viewport=VIEWPORT)
                     self.static_context = self.browser.new_context(service_workers="block", java_script_enabled=False, viewport=VIEWPORT)
+                    for context in (self.booted_context, self.static_context):
+                        context.route(HELD_BACK_URL, self.hold_back)
                     for route in self.routes:
                         if self.elapsed() > AUDIT_BUDGET_S:
                             self.note_unchecked(f"the route {route} was not audited: the time budget ran out", "")
